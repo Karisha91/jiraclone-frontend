@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
-import { Button, EmptyState, LoadingRows, PageHeader, ProjectCard, ProjectForm, type NewProject } from "../design-system/components";
+import { Button, CreateForm, EmptyState, LoadingRows, PageHeader, ProjectCard, type NewItem } from "../design-system/components";
 import { useFrame } from "../components/frame";
 import WorkspaceError from "../components/WorkspaceError";
 import { useConfirm } from "../hooks/useConfirm";
@@ -20,7 +20,7 @@ function ProjectsPage() {
   const [adding, setAdding] = useState(useLocation().state?.newProject === true);
   const [busy, setBusy] = useState(false);
 
-  const create = async ({ name, description }: NewProject) => {
+  const create = async ({ name, description }: NewItem) => {
     setBusy(true);
     try {
       const created = await createProject(name, description, workspaceId);
@@ -57,7 +57,7 @@ function ProjectsPage() {
           <EmptyState text="No projects yet" />
         ) : (
           <div className="jc-projects">
-            {showForm && <ProjectForm busy={busy} onCreate={create} onCancel={() => setAdding(false)} />}
+            {showForm && <CreateForm what="project" minName={3} maxDescription={500} busy={busy} onCreate={create} onCancel={() => setAdding(false)} />}
             {[...projects].sort((a, b) => a.id - b.id).map((project) => (
               <ProjectCard
                 key={project.id}

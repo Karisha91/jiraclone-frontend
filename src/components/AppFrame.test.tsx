@@ -78,9 +78,9 @@ describe("the sidebar", () => {
   test("forgets a workspace when it is deleted", async () => {
     server.use(http.delete("*/api/workspace/1", () => HttpResponse.json({})));
     localStorage.setItem("workspaceId", "1");
-    open("/workspace");
+    open("/workspace/1/settings");
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Delete" }));
+    await user.click(await screen.findByRole("button", { name: "Delete this workspace" }));
     await user.click(screen.getByRole("button", { name: "Delete workspace" }));
     await waitFor(() => expect(within(nav("Workspace")).queryByRole("link")).not.toBeInTheDocument());
   });
@@ -88,7 +88,7 @@ describe("the sidebar", () => {
   test("logs out", async () => {
     open("/workspace");
     await userEvent.click(screen.getByRole("button", { name: "Log out" }));
-    expect(screen.getByRole("heading", { name: "Welcome back" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Log in to your workspace" })).toBeInTheDocument();
     expect(localStorage.getItem("token")).toBeNull();
   });
 });

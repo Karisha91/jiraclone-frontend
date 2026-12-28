@@ -3,6 +3,7 @@ import { api } from "./api";
 export interface OwnerSummary {
   id: number;
   username: string;
+  avatarUrl: string | null;
 }
 
 export interface MemberSummary {
@@ -32,6 +33,9 @@ export const getWorkspace = (workspaceId: number) => api<Workspace>(`/api/worksp
 
 export const createWorkspace = (name: string, description: string) =>
   api<Workspace>("/api/workspace", { method: "POST", body: { name, description } });
+
+export const updateWorkspace = (workspaceId: number, name: string, description: string) =>
+  api<Workspace>(`/api/workspace/${workspaceId}`, { method: "PUT", body: { name, description } });
 
 export const deleteWorkspace = (workspaceId: number) => api(`/api/workspace/${workspaceId}`, { method: "DELETE" });
 

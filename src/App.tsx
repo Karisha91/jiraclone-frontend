@@ -48,8 +48,6 @@ function App() {
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
-        <Route path="/success" element={<PaymentSuccessPage />} />
-        <Route path="/cancel" element={<PaymentCancelPage />} />
 
         <Route element={<ProtectedRoute><AppFrame /></ProtectedRoute>}>
           <Route path="/workspace" element={<Workspace />} />
@@ -62,6 +60,8 @@ function App() {
           <Route path="/issues/:id" element={<IssuePage />} />
           <Route path="/profile/:userId" element={<ProfilePage />} />
           <Route path="/admin/audit-logs" element={<AuditLogsPage />} />
+          <Route path="/success" element={<PaymentSuccessPage />} />
+          <Route path="/cancel" element={<PaymentCancelPage />} />
           {token && <Route path="*" element={<NotFoundPage />} />}
         </Route>
         {!token && <Route path="*" element={<NotFoundPage />} />}

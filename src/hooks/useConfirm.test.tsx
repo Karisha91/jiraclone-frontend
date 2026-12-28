@@ -1,12 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { http, HttpResponse } from "msw";
 import { server } from "../test/server";
 import { logIn } from "../test/token";
 import { renderPage } from "../test/renderPage";
-import MembersPage from "../pages/MembersPage";
-import WorkspacePage from "../pages/WorkspacePage";
 
 beforeEach(() => {
   logIn();
@@ -14,12 +11,12 @@ beforeEach(() => {
 
 // The page, its button, the question, and the button that confirms
 test.each([
-  ["project", "/workspace/:workspaceId/projects", null, "Delete FakeProject1", "Delete FakeProject1?", "Delete project"],
-  ["workspace", "/workspace", <WorkspacePage />, "Delete", "Delete FakeWorkspace1?", "Delete workspace"],
-  ["issue", "/workspace/:workspaceId/projects/:id/issues", null, "Delete issue 1", "Delete FakeTitle?", "Delete issue"],
-  ["comment", "/issues/:id", null, "Delete comment by Ivan", "Delete the comment by Ivan?", "Delete comment"],
-  ["member", "/workspace/:workspaceId/members", <MembersPage />, "Remove", "Remove Marko?", "Remove member"],
-])("a %s is only deleted after the question", async (_, path, page, button, question, confirm) => {
+  ["project", "/workspace/1/projects", "Delete FakeProject1", "Delete FakeProject1?", "Delete project"],
+  ["workspace", "/workspace/1/settings", "Delete this workspace", "Delete FakeWorkspace1?", "Delete workspace"],
+  ["issue", "/workspace/1/projects/1/issues", "Delete issue 1", "Delete FakeTitle?", "Delete issue"],
+  ["comment", "/issues/1", "Delete comment by Ivan", "Delete the comment by Ivan?", "Delete comment"],
+  ["member", "/workspace/1/members", "Remove Marko", "Remove Marko?", "Remove member"],
+])("a %s is only deleted after the question", async (_, address, button, question, confirm) => {
   const deleted = vi.fn();
   server.use(
     http.delete("*/api/*", () => {
@@ -27,15 +24,7 @@ test.each([
       return HttpResponse.json({});
     }),
   );
-  const address = path.replace(/:\w+/g, "1");
-  if (page === null) renderPage(address); // needs the frame
-  else render(
-    <MemoryRouter initialEntries={[address]}>
-      <Routes>
-        <Route path={path} element={page} />
-      </Routes>
-    </MemoryRouter>,
-  );
+  renderPage(address);
   const user = userEvent.setup();
 
   await user.click((await screen.findAllByRole("button", { name: button }))[0]);

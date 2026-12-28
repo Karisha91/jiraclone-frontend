@@ -15,7 +15,7 @@ export interface MemberRowProps {
 
 export function MemberRow({ username, email, avatarUrl, role, href, onRemove }: MemberRowProps) {
   return (
-    <div className="jc-row">
+    <div className="jc-row jc-row--member">
       <Avatar name={username} src={avatarUrl} />
       <Link className="jc-row__title" to={href}>{username}</Link>
       {email && <span className="jc-row__note">{email}</span>}

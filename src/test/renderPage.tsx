@@ -6,7 +6,13 @@ import BoardPage from "../pages/BoardPage";
 import DashboardPage from "../pages/DashboardPage";
 import IssuePage from "../pages/IssuePage";
 import IssuesPage from "../pages/IssuesPage";
+import MembersPage from "../pages/MembersPage";
+import PaymentCancelPage from "../pages/PaymentCancelPage";
+import PaymentSuccessPage from "../pages/PaymentSuccessPage";
+import ProfilePage from "../pages/ProfilePage";
 import ProjectsPage from "../pages/ProjectsPage";
+import SettingsPage from "../pages/SettingsPage";
+import WorkspacePage from "../pages/WorkspacePage";
 
 const Address = () => {
   const { pathname, search } = useLocation();
@@ -26,6 +32,12 @@ export const renderPage = (path: string) =>
           <Route path="/workspace/:workspaceId/dashboard" element={<DashboardPage />} />
           <Route path="/workspace/:workspaceId/projects" element={<ProjectsPage />} />
           <Route path="/admin/audit-logs" element={<AuditLogsPage />} />
+          <Route path="/workspace" element={<WorkspacePage />} />
+          <Route path="/workspace/:workspaceId/members" element={<MembersPage />} />
+          <Route path="/workspace/:workspaceId/settings" element={<SettingsPage />} />
+          <Route path="/profile/:userId" element={<ProfilePage />} />
+          <Route path="/success" element={<PaymentSuccessPage />} />
+          <Route path="/cancel" element={<PaymentCancelPage />} />
           <Route path="*" element={null} />
         </Route>
       </Routes>

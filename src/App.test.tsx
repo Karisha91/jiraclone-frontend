@@ -51,6 +51,12 @@ const open = (path: string) => {
   render(<App />);
 };
 
+const typeLogin = async () => {
+  const user = userEvent.setup();
+  await user.type(screen.getByLabelText("Username"), "ivan");
+  await user.type(screen.getByLabelText("Password"), "secret{Enter}");
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
   sockets.clients.length = 0;
@@ -64,7 +70,7 @@ describe("an ended login", () => {
     server.use(http.all("*/api/*", () => new HttpResponse(null, { status: 401 })));
     open("/workspace/7/dashboard"); // asks for projects, issues and notifications
 
-    expect(await screen.findByRole("heading", { name: /welcome back/i })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Log in to your workspace" })).toBeInTheDocument();
     expect(localStorage.getItem("token")).toBeNull();
     expect(localStorage.getItem("workspaceId")).toBeNull();
     await new Promise((resolve) => setTimeout(resolve, 50));
@@ -73,10 +79,9 @@ describe("an ended login", () => {
 
   test("is not the same as a wrong password", async () => {
     open("/login");
-    const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: /login/i }));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Invalid username or password"));
-    expect(toast.error).toHaveBeenCalledTimes(1);
+    await typeLogin();
+    expect(await screen.findByText("Wrong username or password")).toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });
 
@@ -88,7 +93,7 @@ describe("notifications", () => {
     open("/login");
     expect(sockets.clients).toHaveLength(0);
 
-    await userEvent.setup().click(screen.getByRole("button", { name: /login/i }));
+    await typeLogin();
     await waitFor(() => expect(sockets.clients).toHaveLength(1));
     expect(sockets.clients[0].active).toBe(true);
     expect(sockets.urls).toEqual([`${import.meta.env.VITE_API_URL}/ws`]);

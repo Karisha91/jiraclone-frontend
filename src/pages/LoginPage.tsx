@@ -1,62 +1,58 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Link } from "react-router-dom";
-import "./LoginPage.css";
-import toast from 'react-hot-toast';
-import { saveToken } from "../utils/session";
-import { errorMessage } from "../services/api";
+import { Link, useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
+import AuthBox from "../components/AuthBox";
+import { Field } from "../design-system/components";
+import { ApiError, errorMessage } from "../services/api";
 import { login } from "../services/AuthService";
+import { saveToken } from "../utils/session";
 
 function LoginPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-
-
+  const [tried, setTried] = useState(false);
+  const [wrong, setWrong] = useState(false);
+  const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
+  const submit = async () => {
+    setTried(true);
+    if (!username.trim() || !password) return;
+    setBusy(true);
     try {
-      saveToken(await login(username, password));
-      toast.success("Login successful");
+      saveToken(await login(username.trim(), password));
       navigate("/workspace");
     } catch (error: unknown) {
-      toast.error(errorMessage(error, { 401: "Invalid username or password" }));
+      if (error instanceof ApiError && error.status === 401) setWrong(true);
+      else toast.error(errorMessage(error));
+      setBusy(false);
     }
   };
 
   return (
-    <div className="login-container">
-      <div className="login-card">
-      
-      
-      <h1>Welcome back</h1>
-      <p className="login-subtitle">Sign in to your account</p>
-      
-      <form onSubmit={handleSubmit}>
-  <div className="login-field">
-    <input
-      type="text"
-      placeholder="Username"
-      value={username}
-      onChange={(e) => setUsername(e.target.value)}
-    />
-  </div>
-  <div className="login-field">
-    <input
-      type="password"
-      placeholder="Password"
-      value={password}
-      onChange={(e) => setPassword(e.target.value)}
-    />
-  </div>
-  <button type="submit">Login</button>
-</form>
-      <Link to="/register">Don't have an account? <span>Register</span></Link>
-      <Link to="/forgot-password">Forgot password? <span></span></Link>
-      </div>
-    </div>
+    <AuthBox
+      title="Log in to your workspace"
+      form={{ submitLabel: "Log in", onSubmit: submit, busy }}
+      links={<><Link to="/forgot-password">Forgot password?</Link><Link to="/register">Create an account</Link></>}
+    >
+      <Field
+        label="Username"
+        autoComplete="username"
+        required
+        value={username}
+        onChange={(value) => { setUsername(value); setWrong(false); }}
+        error={tried && !username.trim() ? "Enter your username" : undefined}
+      />
+      <Field
+        label="Password"
+        type="password"
+        autoComplete="current-password"
+        required
+        value={password}
+        onChange={(value) => { setPassword(value); setWrong(false); }}
+        error={tried && !password ? "Enter your password" : wrong ? "Wrong username or password" : undefined}
+      />
+    </AuthBox>
   );
 }
 

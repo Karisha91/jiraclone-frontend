@@ -1,171 +1,186 @@
-import { getUsernameFromToken } from "../utils/auth";
-import { saveToken } from "../utils/session";
-import { errorMessage } from "../services/api";
-import {
-  changePassword,
-  changeUsername,
-  getMyAccount,
-  uploadAvatar,
-} from "../services/AccountService";
-import { useState, useEffect } from "react";
-import { Avatar } from "../design-system/components";
+import { useCallback, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useParams } from "react-router-dom";
 import toast from "react-hot-toast";
-import "./ProfilePage.css";
+import { Avatar, Button, EmptyState, Field, LoadingRows, PageHeader } from "../design-system/components";
+import { useFrame } from "../components/frame";
+import { useLoad } from "../hooks/useLoad";
+import { changePassword, changeUsername, getMyAccount, getPerson, uploadAvatar } from "../services/AccountService";
+import { ApiError, errorMessage } from "../services/api";
+import { getUserIdFromToken } from "../utils/auth";
+import { saveToken } from "../utils/session";
 
-function ProfilePage() {
-  const [currentUsername, setCurrentUsername] = useState(
-    getUsernameFromToken(),
+/** The server refuses larger files. */
+const MAX_PICTURE = 1024 * 1024;
+
+function Person({ username, avatarUrl, children }: { username: string; avatarUrl: string | null; children?: ReactNode }) {
+  return (
+    <div className="jc-profile">
+      <Avatar name={username} src={avatarUrl} size={64} />
+      <h2>{username}</h2>
+      {children}
+    </div>
   );
-  const [avatarUrl, setAvatarUrl] = useState("");
-  const [isEditing, setIsEditing] = useState(false);
-  const [newUsername, setNewUsername] = useState<string>(currentUsername ?? "");
-  const [isChangingPassword, setIsChangingPassword] = useState(false);
-  const [oldPassword, setOldPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [repeatNewPassword, setRepeatNewPassword] = useState("");
+}
 
-  const handleChangePassword = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (newPassword !== repeatNewPassword) {
-      toast.error("Passwords do not match");
-      return;
-    }
-    try {
-      saveToken(await changePassword(oldPassword, newPassword));
-      toast.success("Password updated");
-      setIsChangingPassword(false);
-      setOldPassword("");
-      setNewPassword("");
-      setRepeatNewPassword("");
-    } catch (error: unknown) {
-      toast.error(errorMessage(error));
-    }
-  };
+function UploadPicture({ onUploaded }: { onUploaded: (url: string) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
 
-  const handleChangeUsername = async () => {
-    try {
-      saveToken(await changeUsername(newUsername));
-      setCurrentUsername(getUsernameFromToken());
-      toast.success("Username updated");
-      setIsEditing(false);
-    } catch (error: unknown) {
-      toast.error(errorMessage(error));
-    }
-  };
-
-  const handleUploadAvatar = async (file: File) => {
+  const upload = async (file: File) => {
+    if (file.size > MAX_PICTURE) return toast.error("Choose a picture smaller than 1 MB");
+    setBusy(true);
     try {
       const url = await uploadAvatar(file); // empty if the picture service refused it
-      if (!url) {
-        toast.error("Failed to upload avatar");
-        return;
-      }
-      setAvatarUrl(url);
-      toast.success("Avatar uploaded successfully");
+      if (url) onUploaded(url);
+      else toast.error("Could not upload the picture");
     } catch (error: unknown) {
       toast.error(errorMessage(error));
+    } finally {
+      setBusy(false);
     }
   };
 
-  useEffect(() => {
-    getMyAccount()
-      .then((account) => setAvatarUrl(account.avatarUrl ?? ""))
-      .catch((error) => toast.error(errorMessage(error)));
-  }, []);
+  return (
+    <>
+      <input
+        ref={input}
+        type="file"
+        hidden
+        aria-label="Picture"
+        accept="image/*"
+        onChange={({ target }) => {
+          const file = target.files?.[0];
+          target.value = ""; // so that the same file can be chosen again
+          if (file) upload(file);
+        }}
+      />
+      <Button disabled={busy} onClick={() => input.current?.click()}>Upload picture</Button>
+    </>
+  );
+}
+
+function UsernameForm({ username, onSaved }: { username: string; onSaved: (username: string) => void }) {
+  const [name, setName] = useState(username);
+  const [problem, setProblem] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
+    if (busy) return;
+    if (!name.trim()) return setProblem("Enter a username");
+    setBusy(true);
+    try {
+      saveToken(await changeUsername(name.trim())); // the token holds the username
+      onSaved(name.trim());
+      toast.success("Username changed");
+    } catch (error: unknown) {
+      if (error instanceof ApiError && error.status === 409) setProblem(error.message);
+      else toast.error(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
-    <div className="profile-container">
-      <div className="profile-content">
-        <div className="profile-card">
-          <div className="profile-card-body">
-            <Avatar name={currentUsername} src={avatarUrl} size={64} />
-            {!isEditing && !isChangingPassword && (
-              <h2 className="profile-username">{currentUsername}</h2>
-            )}
+    <form className="jc-form" aria-label="Username" noValidate onSubmit={save}>
+      <Field
+        label="Username"
+        autoComplete="username"
+        required
+        maxLength={50}
+        value={name}
+        onChange={(value) => { setName(value); setProblem(""); }}
+        error={problem || undefined}
+      />
+      <Button type="submit" disabled={busy}>Save username</Button>
+    </form>
+  );
+}
 
-            {isEditing && (
-              <div className="edit-username-card">
-                <h4>Change username</h4>
-                <h2 className="profile-username">{currentUsername}</h2>
-                <input
-                  type="text"
-                  value={newUsername}
-                  onChange={(e) => setNewUsername(e.target.value)}
-                />
-                <button onClick={handleChangeUsername}>
-                  Apply
-                </button>
-              </div>
-            )}
+const NO_PASSWORDS = { old: "", next: "", repeated: "" };
 
-            {isChangingPassword && (
-              <form className="change-password-card" onSubmit={handleChangePassword}>
-                <h4>Old password</h4>
-                <input
-                  type="password"
-                  aria-label="Old password"
-                  autoComplete="current-password"
-                  required
-                  value={oldPassword}
-                  onChange={(e) => setOldPassword(e.target.value)}
-                />
-                <h4>New password</h4>
-                <input
-                  type="password"
-                  aria-label="New password"
-                  autoComplete="new-password"
-                  required
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                />
-                <h4>Repeat new password</h4>
-                <input
-                  type="password"
-                  aria-label="Repeat new password"
-                  autoComplete="new-password"
-                  required
-                  value={repeatNewPassword}
-                  onChange={(e) => setRepeatNewPassword(e.target.value)}
-                />
-                <button type="submit">Apply</button>
-              </form>
-            )}
-          </div>
+function PasswordForm() {
+  const [passwords, setPasswords] = useState(NO_PASSWORDS);
+  const [tried, setTried] = useState(false);
+  const [wrong, setWrong] = useState("");
+  const [busy, setBusy] = useState(false);
+  const { old, next, repeated } = passwords;
+  const type = (change: Partial<typeof NO_PASSWORDS>) => {
+    setPasswords({ ...passwords, ...change });
+    setWrong("");
+  };
 
-          <div className="profile-actions">
-            <input
-              type="file"
-              id="avatar-upload"
-              style={{ display: "none" }}
-              accept="image/*"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleUploadAvatar(file);
-              }}
-            />
-            <label htmlFor="avatar-upload" className="profile-action-btn">
-              Upload Avatar
-            </label>
-            <button
-              onClick={() => {
-                setIsEditing(true);
-                setIsChangingPassword(false);
-              }}
-            >
-              Change Username
-            </button>
-            <button
-              onClick={() => {
-                setIsChangingPassword(true);
-                setIsEditing(false);
-              }}
-            >
-              Change Password
-            </button>
-          </div>
-        </div>
-      </div>
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
+    setTried(true);
+    if (busy || !old || !next || next !== repeated) return;
+    setBusy(true);
+    try {
+      saveToken(await changePassword(old, next));
+      setPasswords(NO_PASSWORDS);
+      setTried(false);
+      toast.success("Password changed");
+    } catch (error: unknown) {
+      if (error instanceof ApiError && error.status === 400) setWrong("This is not your old password");
+      else toast.error(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form className="jc-form" aria-label="Change password" noValidate onSubmit={save}>
+      <Field label="Old password" type="password" autoComplete="current-password" required value={old} onChange={(value) => type({ old: value })} error={tried && !old ? "Enter your old password" : wrong || undefined} />
+      <Field label="New password" type="password" autoComplete="new-password" required value={next} onChange={(value) => type({ next: value })} error={tried && !next ? "Enter a new password" : undefined} />
+      <Field label="Repeat new password" type="password" autoComplete="new-password" required value={repeated} onChange={(value) => type({ repeated: value })} error={tried && next !== repeated ? "The passwords are not the same" : undefined} />
+      <Button type="submit" disabled={busy}>Change password</Button>
+    </form>
+  );
+}
+
+function Loading({ error, retry }: { error: unknown; retry: () => void }) {
+  if (!error) return <div className="jc-narrow"><LoadingRows /></div>;
+  // 400: the address has something else than a number
+  if (error instanceof ApiError && (error.status === 404 || error.status === 400)) return <EmptyState text="This person does not exist" />;
+  return <EmptyState text="Could not load the profile" action={<Button onClick={retry}>Try again</Button>} />;
+}
+
+function MyProfile() {
+  const { data: account, error, retry, setData } = useLoad(getMyAccount);
+  const { reload } = useFrame();
+  if (!account) return <Loading error={error} retry={retry} />;
+
+  const update = (change: { username: string } | { avatarUrl: string }) => {
+    setData((current) => ({ ...current, ...change }));
+    reload(); // the list of members has the name and the picture too
+  };
+  return (
+    <div className="jc-narrow">
+      <Person username={account.username} avatarUrl={account.avatarUrl}>
+        <UploadPicture onUploaded={(avatarUrl) => { update({ avatarUrl }); toast.success("Picture changed"); }} />
+      </Person>
+      <UsernameForm username={account.username} onSaved={(username) => update({ username })} />
+      <section className="jc-section">
+        <h2>Change password</h2>
+        <PasswordForm />
+      </section>
     </div>
+  );
+}
+
+function OtherProfile({ id }: { id: string }) {
+  const { data: person, error, retry } = useLoad(useCallback(() => getPerson(id), [id]));
+  if (!person) return <Loading error={error} retry={retry} />;
+  return <div className="jc-narrow"><Person username={person.username} avatarUrl={person.avatarUrl} /></div>;
+}
+
+function ProfilePage() {
+  const { userId = "" } = useParams<{ userId: string }>();
+  return (
+    <>
+      <PageHeader title="Profile" />
+      {userId === String(getUserIdFromToken()) ? <MyProfile /> : <OtherProfile id={userId} />}
+    </>
   );
 }
 

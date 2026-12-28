@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useMatch, useNavigate } from "react-router-dom";
 import { AppShell, NotificationsMenu, Sidebar, type NavItem } from "../design-system/components";
 import { useNotificationContext } from "../context/NotificationContext";
@@ -11,6 +11,9 @@ import type { Frame, PagePlace } from "./frame";
 import "./AppFrame.css";
 
 const MENU_ID = "notifications-menu";
+
+/** It does not exist, or this person may not open it. */
+const isGone = (error: unknown) => error instanceof ApiError && error.status === 404;
 
 /** The sidebar, the notifications and the panel around every page that needs a login. */
 function AppFrame() {
@@ -30,26 +33,36 @@ function AppFrame() {
     if (addressWorkspaceId) saveWorkspaceId(addressWorkspaceId);
   }, [addressWorkspaceId]);
 
-  // Null when it does not exist, or when this person may not open it
-  const [loaded, setLoaded] = useState<{ id: number; workspace: Workspace | null } | null>(null);
+  const [loaded, setLoaded] = useState<{ id: number; workspace: Workspace | null; error?: unknown } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const reload = useCallback(() => {
+    setLoaded((prev) => (prev?.workspace ? prev : null)); // Try again shows that it is loading
+    setAttempt((n) => n + 1);
+  }, []);
+  const change = useCallback(
+    (update: (workspace: Workspace) => Workspace) =>
+      setLoaded((prev) => (prev?.workspace ? { ...prev, workspace: update(prev.workspace) } : prev)),
+    [],
+  );
   useEffect(() => {
     if (!workspaceId) return;
     let outdated = false;
     getWorkspace(workspaceId)
       .then((workspace) => !outdated && setLoaded({ id: workspaceId, workspace }))
       .catch((error: unknown) => {
-        // Other errors are shown by the page itself
-        if (outdated || !(error instanceof ApiError) || error.status !== 404) return;
-        setLoaded({ id: workspaceId, workspace: null });
-        forgetWorkspace(workspaceId);
+        if (outdated) return;
+        const gone = isGone(error);
+        // When a reload fails for another reason, what is on the screen stays
+        setLoaded((prev) => (!gone && prev?.id === workspaceId && prev.workspace ? prev : { id: workspaceId, workspace: null, error }));
+        if (gone) forgetWorkspace(workspaceId);
       });
     return () => {
       outdated = true;
     };
     // Also when a project is opened, because it can be newer than the list of projects
-  }, [workspaceId, projectId]);
+  }, [workspaceId, projectId, attempt]);
   const current = loaded?.id === workspaceId ? loaded : null;
-  const hasWorkspace = workspaceId !== null && current?.workspace !== null;
+  const hasWorkspace = workspaceId !== null && !isGone(current?.error);
   const base = `/workspace/${workspaceId}`;
 
   // The menu belongs to the address it was opened on, so it closes when another page opens
@@ -157,7 +170,7 @@ function AppFrame() {
         </>
       }
     >
-      <Outlet context={{ workspace: current?.workspace ?? null, showProject: setPlace } satisfies Frame} />
+      <Outlet context={{ workspace: current?.workspace ?? null, error: current?.error, reload, change, showProject: setPlace } satisfies Frame} />
     </AppShell>
   );
 }

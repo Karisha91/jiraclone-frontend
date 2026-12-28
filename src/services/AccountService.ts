@@ -9,6 +9,14 @@ export interface Account {
   subscriptionStatus: "FREE" | "PREMIUM" | "EXPIRED";
 }
 
+export interface Person {
+  id: number;
+  username: string;
+  avatarUrl: string | null;
+}
+
+export const getPerson = (id: string) => api<Person>(`/api/users/${encodeURIComponent(id)}`);
+
 export const getMyAccount = () => api<Account>("/api/users/me");
 
 /** Resolves with a new login token. */
