@@ -40,7 +40,7 @@ export function AuditLogTable({ entries }: AuditLogTableProps) {
             <tr key={entry.id}>
               <th scope="row"><span className="jc-person"><Avatar name={entry.username} />{entry.username}</span></th>
               <td className="jc-table__quiet"><span className={tone(entry.action)} />{readable(entry.action)}</td>
-              <td>{entry.entityName}</td>
+              <td className="jc-table__wrap">{entry.entityName}</td>
               <td className="jc-table__quiet">{entry.entityId}</td>
               <td className="jc-table__quiet">{entry.time}</td>
             </tr>

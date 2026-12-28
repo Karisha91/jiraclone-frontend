@@ -108,6 +108,7 @@ textarea.jc-field__input { resize: vertical; }
 .jc-pageheader h1 { color: var(--text); font-size: 14px; font-weight: 600; }
 .jc-toolbar { padding: var(--space-2-5) var(--space-3); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1-5); }
 .jc-toolbar__end { margin-left: auto; padding-right: var(--space-2); color: var(--quiet); }
+.jc-toolbar__search { margin-left: auto; }
 .jc-toolbar__line { width: 1px; height: 16px; margin: 0 var(--space-1-5); background: var(--line-strong); }
 
 /* Boxes */
@@ -148,6 +149,7 @@ textarea.jc-bare { padding: var(--space-1); resize: vertical; }
 .jc-table__wide { width: 45%; }
 .jc-table__quiet { color: var(--quiet); }
 .jc-table tbody th a { white-space: normal; overflow-wrap: anywhere; }
+.jc-table td.jc-table__wrap { padding-block: var(--space-2); white-space: normal; overflow-wrap: anywhere; }
 .jc-dot { width: 6px; height: 6px; margin-right: var(--space-2); border-radius: 50%; background: var(--status-progress); display: inline-block; vertical-align: middle; }
 .jc-dot--added { background: var(--status-done); }
 .jc-dot--removed { background: var(--brand); }
@@ -177,6 +179,10 @@ textarea.jc-bare { padding: var(--space-1); resize: vertical; }
 .jc-projectcard li, .jc-projectcard p { padding: 5px 0; }
 .jc-projectcard p { color: var(--faint); }
 
+/* ProjectForm: as big as a card, so it can be the first one */
+.jc-projectform { min-height: 168px; padding: var(--space-4); border-color: var(--line-hover); border-radius: var(--radius-xl); display: flex; flex-direction: column; gap: var(--space-4); }
+.jc-projectform__actions { margin-top: auto; display: flex; justify-content: flex-end; gap: var(--space-1-5); }
+
 /* StatusSummary */
 .jc-summary { display: flex; flex-direction: column; gap: var(--space-5); }
 .jc-summary__bar { height: 10px; display: flex; gap: 2px; }
@@ -186,7 +192,7 @@ textarea.jc-bare { padding: var(--space-1); resize: vertical; }
 .jc-summary dd { margin-top: var(--space-1); font-size: 24px; font-weight: 600; line-height: 1.25; letter-spacing: -.015em; }
 
 /* Rows */
-.jc-row { min-height: 44px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: var(--space-3); }
+.jc-row { min-height: 44px; padding: var(--space-2) 0; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: var(--space-3); }
 a.jc-row:hover { background: var(--row-hover); }
 .jc-row > .jc-key { min-width: 28px; }
 .jc-row > .jc-mark:last-child, .jc-row__count { color: var(--quiet); white-space: nowrap; }
@@ -237,7 +243,8 @@ a.jc-row:hover { background: var(--row-hover); }
 .jc-auth__links { color: var(--quiet); display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); }
 .jc-auth__links a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 
-/* Issue and Projects pages */
+/* Issue, Projects and list pages */
+.jc-list { padding: 0 var(--space-3) var(--space-5); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 .jc-issue { width: 100%; max-width: 1080px; margin: 0 auto; padding: var(--space-10) var(--space-5); display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: var(--space-10); align-items: start; }
 .jc-issue__main { display: flex; flex-direction: column; gap: var(--space-8); }
 .jc-issue__main > header h2 { font-size: 24px; font-weight: 600; line-height: 1.25; letter-spacing: -.015em; text-wrap: balance; overflow-wrap: anywhere; }
@@ -259,7 +266,7 @@ a.jc-row:hover { background: var(--row-hover); }
   .jc-sidebar__home { font-size: 0; gap: 0; }
   .jc-board { grid-template-columns: repeat(4, minmax(270px, 82vw)); }
   .jc-issue { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); padding: var(--space-6) var(--space-5); }
-  .jc-row { flex-wrap: wrap; gap: var(--space-1) var(--space-3); padding: var(--space-2) 0; }
+  .jc-row { flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
   .jc-row__title { flex-basis: 60%; }
   .jc-row__note { display: none; }
 }

@@ -142,3 +142,19 @@
     background-color: #0f172a;
     border: 1px solid #2e3d4f;
 }
+.delete-btn {
+    background-color: transparent;
+    color: #64748b;
+    border: 1px solid #2e3d4f;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.delete-btn:hover {
+    background-color: #e94560;
+    color: white;
+    border-color: #e94560;
+}

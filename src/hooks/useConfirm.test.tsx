@@ -6,7 +6,6 @@ import { server } from "../test/server";
 import { logIn } from "../test/token";
 import { renderPage } from "../test/renderPage";
 import MembersPage from "../pages/MembersPage";
-import ProjectsPage from "../pages/ProjectsPage";
 import WorkspacePage from "../pages/WorkspacePage";
 
 beforeEach(() => {
@@ -15,7 +14,7 @@ beforeEach(() => {
 
 // The page, its button, the question, and the button that confirms
 test.each([
-  ["project", "/workspace/:workspaceId/projects", <ProjectsPage />, "Delete", "Delete FakeProject1?", "Delete project"],
+  ["project", "/workspace/:workspaceId/projects", null, "Delete FakeProject1", "Delete FakeProject1?", "Delete project"],
   ["workspace", "/workspace", <WorkspacePage />, "Delete", "Delete FakeWorkspace1?", "Delete workspace"],
   ["issue", "/workspace/:workspaceId/projects/:id/issues", null, "Delete issue 1", "Delete FakeTitle?", "Delete issue"],
   ["comment", "/issues/:id", null, "Delete comment by Ivan", "Delete the comment by Ivan?", "Delete comment"],

@@ -12,7 +12,6 @@ import { useIssueFilters } from "../hooks/useIssueFilters";
 import { useLoad } from "../hooks/useLoad";
 import { errorMessage } from "../services/api";
 import { assignDeveloperToIssue, createIssue, deleteIssue, getIssuesByProjectId } from "../services/IssueService";
-import "./IssuesPage.css";
 
 const PAGE_SIZE = 10;
 
@@ -99,7 +98,7 @@ function IssuesPage() {
       }
     >
       {confirmDialog}
-      <div className="issues">
+      <div className="jc-list">
         {adding && <IssueForm busy={busy} onCreate={create} onCancel={() => setAdding(false)} />}
         {data ? (
           data.content.length === 0 && !filtered ? (

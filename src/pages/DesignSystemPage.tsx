@@ -99,6 +99,7 @@ function DesignSystemPage() {
       <DS.ProjectCard name="Website relaunch" href={HERE} issues={ISSUES.map((issue) => issue.title)} onDelete={nothing} />
       <DS.ProjectCard name={LONG} href={HERE} issues={[]} />
     </>),
+    ProjectForm: card(<DS.ProjectForm onCreate={nothing} onCancel={nothing} />),
     ProjectRow: wide(<>
       <DS.ProjectRow name="Website relaunch" href={HERE} done={3} total={8} />
       <DS.ProjectRow name={LONG} href={HERE} done={0} total={0} />

@@ -27,6 +27,7 @@ export * from './PageHeader';
 export * from './Pagination';
 export * from './PriorityBars';
 export * from './ProjectCard';
+export * from './ProjectForm';
 export * from './ProjectRow';
 export * from './SearchField';
 export * from './Select';
