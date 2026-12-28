@@ -7,6 +7,8 @@ export interface Account {
   role: string;
   avatarUrl: string | null;
   subscriptionStatus: "FREE" | "PREMIUM" | "EXPIRED";
+  /** The account that all visitors of the demo share. The server refuses every change to it. */
+  demo: boolean;
 }
 
 export interface Person {

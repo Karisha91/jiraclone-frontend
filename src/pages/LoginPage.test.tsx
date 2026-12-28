@@ -61,6 +61,42 @@ describe("LoginPage", () => {
     expect(await screen.findByRole("heading", { name: "Workspaces" })).toBeInTheDocument();
   });
 
+  test("one click opens the board of the demo", async () => {
+    const token = `header.${btoa(JSON.stringify({ sub: "demo", userId: 9, roles: "DEVELOPER" }))}.signature`;
+    server.use(http.post("*/api/auth/demo", () => HttpResponse.json({ token })));
+    await open().click(screen.getByRole("button", { name: "Try the demo" }));
+    await vi.waitFor(() => expect(window.location.pathname).toBe("/workspace/1/projects/1/board"));
+    expect(localStorage.getItem("token")).toBe(token);
+  });
+
+  test("shows why the demo does not open", async () => {
+    server.use(http.post("*/api/auth/demo", () => HttpResponse.text("Too many login attempts. Please try again later.", { status: 429 })));
+    await open().click(screen.getByRole("button", { name: "Try the demo" }));
+    await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith("Too many login attempts. Please try again later."));
+    expect(screen.getByRole("button", { name: "Try the demo" })).toBeEnabled();
+  });
+
+  test("says that the server is waking up when an answer takes long", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let answer = () => {};
+      server.use(http.post("*/api/auth/demo", async () => {
+        await new Promise<void>((resolve) => { answer = resolve; });
+        return HttpResponse.error();
+      }));
+      open();
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      await user.click(screen.getByRole("button", { name: "Try the demo" }));
+      expect(screen.getByRole("status")).not.toHaveTextContent("Waking up");
+      await vi.advanceTimersByTimeAsync(4000);
+      await vi.waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Waking up the server, this can take a minute"));
+      answer();
+      await vi.waitFor(() => expect(screen.getByRole("status")).not.toHaveTextContent("Waking up"));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   test("should redirect to Register page", async () => {
     await open().click(screen.getByRole("link", { name: "Create an account" }));
     expect(await screen.findByRole("heading", { name: "Create an account" })).toBeInTheDocument();

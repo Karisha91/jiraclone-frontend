@@ -9,6 +9,12 @@ export const login = async (username: string, password: string): Promise<string>
   return token;
 };
 
+/** Opens the demo account that all visitors share. Resolves with a login token. */
+export const openDemo = async (): Promise<string> => {
+  const { token } = await api<{ token: string }>("/api/auth/demo", { method: "POST", withoutLogin: true });
+  return token;
+};
+
 export const register = (username: string, email: string, password: string) =>
   api("/api/auth/register", { method: "POST", body: { username, email, password }, withoutLogin: true });
 

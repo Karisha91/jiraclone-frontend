@@ -1,159 +1,73 @@
 # Jira Clone
 
-A full-stack project management application inspired by Jira, built end-to-end from scratch.
+Plan projects on a board you can drag, with workspaces, comments and live notifications. A full-stack app, built end to end: this is the React frontend, and the [Spring Boot backend](https://github.com/Karisha91/jiraclone) is in its own repository.
 
+**[Open the live demo](https://jiraclone-frontend.vercel.app)** and choose **Try the demo**. You need no account. All visitors share the demo, and it starts fresh every night.
+
+![A card is dragged from To do to In progress](docs/drag.gif)
+
+![CI](https://img.shields.io/badge/CI-GitHub_Actions-2088FF?style=flat&logo=github-actions&logoColor=white)
+![React](https://img.shields.io/badge/React_19-20232A?style=flat&logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=flat&logo=typescript&logoColor=white)
 ![Java](https://img.shields.io/badge/Java_21-ED8B00?style=flat&logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring_Boot-6DB33F?style=flat&logo=spring&logoColor=white)
-![React](https://img.shields.io/badge/React_18-20232A?style=flat&logo=react&logoColor=61DAFB)
-![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=flat&logo=typescript&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=flat&logo=postgresql&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat&logo=docker&logoColor=white)
-![CI](https://img.shields.io/badge/CI-GitHub_Actions-2088FF?style=flat&logo=github-actions&logoColor=white)
 
-🔗 **Live Demo:** [jiraclone-frontend.vercel.app](https://jiraclone-frontend.vercel.app)
+## What it does
 
-```
-Testing credentials:
-username: test
-password: test
-```
+- **Board and list.** Drag a card with the mouse or the keyboard, or move it one step with its button. The card moves at once, and goes back if the server refuses.
+- **Workspaces.** Invite members, and keep projects and issues apart. The owner manages the workspace.
+- **Issues.** Status, priority, assignee and comments. Filters are part of the address, so you can share them.
+- **Live notifications** over WebSocket when someone assigns you an issue or adds you to a workspace.
+- **Dashboard** with the progress of each project and the issues assigned to you.
+- **Payments.** Stripe Checkout for the Premium plan, which removes the limit of 3 workspaces.
+- **Accounts.** Register, log in, reset a password by email, upload a picture.
+- **Admin panel** with a searchable log of who changed what.
 
----
+It works on a phone, and with only a keyboard. The login, board and issue pages score 100 for accessibility in Lighthouse.
 
-## Screenshots
+| Issue | Dashboard | Phone |
+| --- | --- | --- |
+| ![An issue with comments and details](docs/issue.png) | ![The dashboard with progress and assigned issues](docs/dashboard.png) | <img src="docs/phone.png" alt="The board on a phone" width="220"> |
 
+## How it fits together
 
-<img width="1536" height="864" alt="1" src="https://github.com/user-attachments/assets/e622826a-0808-4160-ab4d-ac0ea74facd1" />
-<img width="1536" height="864" alt="2" src="https://github.com/user-attachments/assets/c300e2bb-6d24-4b00-bb5c-180d0d2e209d" />
-<img width="1536" height="1033" alt="3" src="https://github.com/user-attachments/assets/d3009e09-291c-42ae-9fd2-80982baf26bf" />
-<img width="1536" height="875" alt="4" src="https://github.com/user-attachments/assets/14ea7de4-8345-47d8-afde-058108a15832" />
-<img width="1536" height="864" alt="5" src="https://github.com/user-attachments/assets/698e4665-c73d-464c-abdc-46710b7ed3b5" />
-
-
-
-
-
----
-
-## Tech Stack
-
-### Backend
-- Java 21
-- Spring Boot 3.5
-- Spring Security + JWT Authentication
-- PostgreSQL / JPA / Hibernate
-- Docker (multi-stage Dockerfile + docker-compose)
-- Railway (deployment)
-- WebSockets (Spring WebSocket + STOMP message broker)
-
-### Frontend
-- React 18 + TypeScript
-- Vite + React Router
-- CSS (custom dark theme)
-- Vercel (deployment)
-- WebSockets (STOMP over SockJS)
-
-### Database
-- Neon PostgreSQL (production)
-- Docker PostgreSQL container (local development)
-
----
-
-## Testing & CI/CD
-
-### Tests — 62 passing across frontend and backend
-
-**Frontend (35 tests)** — React Testing Library + Vitest + MSW
-- LoginPage — render, error message, successful login redirect, register link
-- RegisterPage — render, error message, successful registration redirect
-- DashboardPage — render, welcome message, project/issue counts, status breakdowns
-- ProjectsPage — render, loading state, CRUD operations, empty state
-- IssuePage — render, issue details, comments CRUD, edit flow
-- IssuesPage — render, loading state, CRUD operations, status filtering
-
-**Backend (27 tests)** — JUnit 5 + Mockito (AAA pattern)
-- Service layer unit tests with mocked repositories
-- Full coverage of business logic across all services
-
-### CI/CD — GitHub Actions
-- Automated test runs on every Pull Request
-- Branch protection on both repos — direct pushes to main blocked
-- Tests must pass before merge is allowed
-- Railway auto-deploys backend on merge
-- Vercel auto-deploys frontend on merge
-
----
-
-## Features
-
-- **JWT Authentication** — Login / Register with bcrypt password hashing
-- **Protected Routes** — unauthorized users redirected to login
-- **Projects** — Create, view, delete projects
-- **Issues** — Create, view, edit, delete with status and priority badges
-- **Filtering** — Filter issues by status (To Do, In Progress, In Review, Done) and priority (Low, Medium, High, Critical)
-- **Comments** — Add and delete comments on issues
-- **Dashboard** — Live stats: total projects, total issues, breakdown by status
-- **Fully deployed** — both frontend and backend live and production ready
-- **Real-time Notifications** — WebSocket integration using STOMP over SockJS. Users receive instant in-app notifications when assigned to an issue. Notification bell shows unread count with a dropdown linking directly to the relevant issue.
-
-
----
-
-## Architecture
-
-```
-Frontend (React + TypeScript)  →  Vercel
-Backend (Spring Boot)          →  Railway (Dockerized)
-Database                       →  Neon PostgreSQL (production)
-                               →  Docker container (local dev)
+```mermaid
+flowchart LR
+    Browser["React 19 + TypeScript<br/>on Vercel"] -- "REST and WebSocket" --> API["Spring Boot 3.5<br/>on Railway"]
+    API --> DB[("PostgreSQL<br/>on Neon")]
+    API -- "payments" --> Stripe
+    API -- "pictures" --> Cloudinary
 ```
 
----
+The look comes from a small design system in `src/design-system`: tokens for every color and size, and the components made from them. In development, `/design-system` shows them all.
 
-## Running Locally with Docker 🐳
+## Run it on your computer
 
-The easiest way to run the full app locally. No need to install Java, Maven, or PostgreSQL separately.
-
-**Prerequisites:** Docker Desktop installed and running.
-
-```bash
-git clone https://github.com/Karisha91/jiraclone
-cd jiraclone
-docker-compose up --build
-```
-
-Backend will be available at `http://localhost:8080`.
+You need Node.js 22.12 or newer, and the [backend](https://github.com/Karisha91/jiraclone#run-it-on-your-computer) on `http://localhost:8080`.
 
 ```bash
 git clone https://github.com/Karisha91/jiraclone-frontend
 cd jiraclone-frontend
 npm install
-# Create .env file: VITE_API_URL=http://localhost:8080
+cp .env.example .env
 npm run dev
 ```
 
----
+Open `http://localhost:5173`.
 
-## Running Locally without Docker
+## Tests
 
-```bash
-git clone https://github.com/Karisha91/jiraclone
-cd jiraclone
-# Set up PostgreSQL and update application.properties
-./mvnw spring-boot:run
-```
+| Command | What it checks |
+| --- | --- |
+| `npm test` | 165 tests of the pages and components, with Vitest, Testing Library and MSW |
+| `npm run test:e2e` | One Playwright test in Chrome: register, make a project and an issue, move it to Done. Needs the backend. |
+| `npm run typecheck` and `npm run lint` | Types and code style |
 
----
-
-## Repositories
-
-- Frontend: [github.com/Karisha91/jiraclone-frontend](https://github.com/Karisha91/jiraclone-frontend)
-- Backend: [github.com/Karisha91/jiraclone](https://github.com/Karisha91/jiraclone)
-
----
+GitHub Actions runs the type check, lint, tests and build on every pull request.
 
 ## Author
 
-**Ivan Djurdjevic** — Career changer from 14 years of retail management to full-stack development. Self-taught, 10 months of coding experience.
+**Ivan Djurdjevic** — Career changer from 14 years of retail management to full-stack development. Self-taught.
 
-[GitHub](https://github.com/Karisha91) 
+[GitHub](https://github.com/Karisha91) · [LinkedIn](https://linkedin.com/in/ivandjurdjevic)

@@ -168,6 +168,24 @@ describe("the own profile", () => {
     expect(toast.error).toHaveBeenCalledWith("Choose a picture smaller than 1 MB");
     await user.upload(input, new File(["x"], "small.png", { type: "image/png" }));
     expect(await screen.findByRole("img", { name: "Ivan" })).toHaveAttribute("src", url);
+
+    const failed = "Could not upload the picture. Your old one is still there.";
+    server.use(http.post("*/api/users/me/upload", () => HttpResponse.text(failed, { status: 502 })));
+    await user.upload(input, new File(["x"], "small.png", { type: "image/png" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(failed));
+    expect(screen.getByRole("img", { name: "Ivan" })).toHaveAttribute("src", url);
+  });
+});
+
+describe("the profile of the demo account", () => {
+  test("has nothing to change", async () => {
+    server.use(http.get("*/api/users/me", () => HttpResponse.json(account({ username: "demo", demo: true }))));
+    renderPage("/profile/1");
+    expect(await screen.findByRole("heading", { name: "demo" })).toBeInTheDocument();
+    expect(screen.getByText(/shares this account/)).toBeInTheDocument();
+    const main = within(screen.getByRole("main"));
+    expect(main.queryByRole("button")).not.toBeInTheDocument();
+    expect(main.queryByRole("form")).not.toBeInTheDocument();
   });
 });
 

@@ -30,9 +30,7 @@ function UploadPicture({ onUploaded }: { onUploaded: (url: string) => void }) {
     if (file.size > MAX_PICTURE) return toast.error("Choose a picture smaller than 1 MB");
     setBusy(true);
     try {
-      const url = await uploadAvatar(file); // empty if the picture service refused it
-      if (url) onUploaded(url);
-      else toast.error("Could not upload the picture");
+      onUploaded(await uploadAvatar(file));
     } catch (error: unknown) {
       toast.error(errorMessage(error));
     } finally {
@@ -149,6 +147,17 @@ function MyProfile() {
   const { data: account, error, retry, setData } = useLoad(getMyAccount);
   const { reload } = useFrame();
   if (!account) return <Loading error={error} retry={retry} />;
+
+  if (account.demo) {
+    return (
+      <div className="jc-narrow">
+        <Person username={account.username} avatarUrl={account.avatarUrl} />
+        <section className="jc-section">
+          <p>Everyone who tries the demo shares this account, so its picture, username and password stay the same. With your own account you can change them.</p>
+        </section>
+      </div>
+    );
+  }
 
   const update = (change: { username: string } | { avatarUrl: string }) => {
     setData((current) => ({ ...current, ...change }));

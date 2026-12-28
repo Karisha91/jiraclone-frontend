@@ -7,11 +7,13 @@ interface AuthBoxProps {
   children: ReactNode;
   /** Leave out when there is nothing to send, for example after it was sent. */
   form?: { submitLabel: string; onSubmit: () => void; busy: boolean };
+  /** Another way in, under the form. */
+  extra?: ReactNode;
   links?: ReactNode;
 }
 
 /** The box in the middle of every page that is open without a login. */
-function AuthBox({ title, children, form, links }: AuthBoxProps) {
+function AuthBox({ title, children, form, extra, links }: AuthBoxProps) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!form?.busy) form?.onSubmit();
@@ -29,6 +31,7 @@ function AuthBox({ title, children, form, links }: AuthBoxProps) {
         ) : (
           children
         )}
+        {extra}
         {links && <div className="jc-auth__links">{links}</div>}
       </div>
     </main>
