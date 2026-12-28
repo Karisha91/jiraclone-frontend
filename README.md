@@ -35,7 +35,7 @@ It works on a phone, and with only a keyboard. The login, board and issue pages 
 ```mermaid
 flowchart LR
     Browser["React 19 + TypeScript<br/>on Vercel"] -- "REST and WebSocket" --> API["Spring Boot 3.5<br/>on Railway"]
-    API --> DB[("PostgreSQL<br/>on Neon")]
+    API --> DB[("PostgreSQL<br/>on Railway")]
     API -- "payments" --> Stripe
     API -- "pictures" --> Cloudinary
 ```
