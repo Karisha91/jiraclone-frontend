@@ -1,5 +1,6 @@
 import { getUsernameFromToken } from "../utils/auth";
 import { saveToken } from "../utils/session";
+import { errorMessage } from "../services/api";
 import {
   changePassword,
   changeUsername,
@@ -32,57 +33,46 @@ function ProfilePage() {
       return;
     }
     try {
-      const response = await changePassword(oldPassword, newPassword);
-      if (!response.ok) {
-        toast.error((await response.text()) || "Failed to change password");
-        return;
-      }
-      saveToken(await response.text());
+      saveToken(await changePassword(oldPassword, newPassword));
       toast.success("Password updated");
       setIsChangingPassword(false);
       setOldPassword("");
       setNewPassword("");
       setRepeatNewPassword("");
-    } catch {
-      toast.error("Failed to change password");
+    } catch (error: unknown) {
+      toast.error(errorMessage(error));
     }
   };
 
   const handleChangeUsername = async () => {
     try {
-      const response = await changeUsername(newUsername);
-      if (!response.ok) {
-        toast.error((await response.text()) || "Failed to change username");
-        return;
-      }
-      saveToken(await response.text());
+      saveToken(await changeUsername(newUsername));
       setCurrentUsername(getUsernameFromToken());
       toast.success("Username updated");
       setIsEditing(false);
-    } catch {
-      toast.error("Failed to change username");
+    } catch (error: unknown) {
+      toast.error(errorMessage(error));
     }
   };
 
   const handleUploadAvatar = async (file: File) => {
     try {
-      const response = await uploadAvatar(file);
-      const url = response.ok ? await response.text() : "";
+      const url = await uploadAvatar(file); // empty if the picture service refused it
       if (!url) {
         toast.error("Failed to upload avatar");
         return;
       }
       setAvatarUrl(url);
       toast.success("Avatar uploaded successfully");
-    } catch {
-      toast.error("Failed to upload avatar");
+    } catch (error: unknown) {
+      toast.error(errorMessage(error));
     }
   };
 
   useEffect(() => {
     getMyAccount()
       .then((account) => setAvatarUrl(account.avatarUrl ?? ""))
-      .catch(() => toast.error("Failed to load avatar"));
+      .catch((error) => toast.error(errorMessage(error)));
   }, []);
 
   return (

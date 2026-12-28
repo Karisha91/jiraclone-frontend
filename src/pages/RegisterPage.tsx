@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { Link } from "react-router-dom";
 import "./LoginPage.css";
 import toast from 'react-hot-toast';
+import { errorMessage } from "../services/api";
+import { register } from "../services/AuthService";
 
 function RegisterPage() {
   const navigate = useNavigate();
@@ -13,25 +15,13 @@ function RegisterPage() {
 
   const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const response = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/register`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password, email }),
-    });
-    if (response.ok) {
-      toast.success("Registration successfull")
+    try {
+      await register(username, email, password);
+      toast.success("Registration successful");
       navigate("/login");
-    } else if (response.status === 400) {
-      toast.error("Invalid registration data");
-    } else if (response.status === 409) {
-      toast.error(await response.text());
-    } else if (response.status === 429) {
-      toast.error("Too many requests, please try again later");
+    } catch (error: unknown) {
+      toast.error(errorMessage(error, { 400: "Invalid registration data" }));
     }
-    else {
-      toast.error("Something went wrong, please try again");
-    }
-    
   };
 
   return (

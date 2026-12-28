@@ -4,39 +4,29 @@ import {
   createWorkspace,
   deleteWorkspace,
   getWorkspaces,
-  Workspace,
+  type Workspace,
 } from "../services/WorkspaceService";
 import Navbar from "../components/Navbar";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
-import { ProjectSummary } from "../services/WorkspaceService";
+import { errorMessage } from "../services/api";
 
 function WorkspacePage() {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [workspaceName, setWorkspaceName] = useState("");
   const [description, setDescription] = useState("");
 
   const handleDelete = async (workspaceId: number) => {
     try {
-      const response = await deleteWorkspace(workspaceId);
-      if (!response.ok) {
-        if (response.status === 403) {
-          toast.error((await response.text()) || "You are not authorized to delete this workspace");
-        } else if (response.status === 404) {
-          toast.error("Workspace not found");
-        } else {
-          toast.error("Something went wrong, please try again");
-        }
-        return;
-      }
+      await deleteWorkspace(workspaceId);
       setWorkspaces(workspaces.filter((space) => space.id !== workspaceId));
       if (localStorage.getItem("workspaceId") === String(workspaceId)) {
         localStorage.removeItem("workspaceId");
       }
       toast.success("Workspace removed!");
     } catch (error: unknown) {
-      toast.error(`Error deleting workspace: ${error}`);
+      toast.error(errorMessage(error));
     }
   };
 
@@ -48,34 +38,20 @@ function WorkspacePage() {
       return;
     }
     try {
-      const response = await createWorkspace(workspaceName, description);
-
-      if (!response.ok) {
-        if (response.status === 403) {
-          toast.error((await response.text()) || "You are not authorized to create a workspace");
-        } else if (response.status === 400) {
-          toast.error("Invalid workspace data");
-        } else {
-          toast.error("Something went wrong, please try again");
-        }
-        return;
-      }
-
-      const data = await response.json();
+      const data = await createWorkspace(workspaceName, description);
       setWorkspaces([...workspaces, data]);
       toast.success("Workspace created!");
       setWorkspaceName("");
       setDescription("");
     } catch (error: unknown) {
-      toast.error(`Error creating project: ${error}`);
+      toast.error(errorMessage(error));
     }
   };
 
   useEffect(() => {
-    setLoading(true);
     getWorkspaces().then((data) => {
       setWorkspaces(data);
-    }).catch(() => toast.error("Could not load the workspaces"))
+    }).catch((error) => toast.error(errorMessage(error)))
       .finally(() => setLoading(false));
   }, []);
 

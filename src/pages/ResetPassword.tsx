@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import "./ResetPassword.css";
+import { errorMessage } from "../services/api";
+import { resetPassword } from "../services/AuthService";
 
 function ResetPassword() {
   const [password, setPassword] = useState("");
@@ -12,22 +14,13 @@ function ResetPassword() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const response = await fetch(
-      `${import.meta.env.VITE_API_URL}/api/auth/reset-password`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ newPassword: password, token }),
-      },
-    );
-    if (response.ok) {
-      const text = await response.text();
-      setMessage(text);
+    setError("");
+    try {
+      setMessage(await resetPassword(token, password));
       setPassword("");
       setTimeout(() => navigate("/login"), 2500);
-    } else {
-      const text = await response.text();
-      setError(text);
+    } catch (error: unknown) {
+      setError(errorMessage(error));
     }
   };
 

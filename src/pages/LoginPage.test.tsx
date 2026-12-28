@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import '@testing-library/jest-dom'
 import { http, HttpResponse } from 'msw'
 import { server } from '../test/server'
-import App from '../App.jsx'
+import App from '../App'
 import toast from 'react-hot-toast'
 
 vi.mock('react-hot-toast', () => ({

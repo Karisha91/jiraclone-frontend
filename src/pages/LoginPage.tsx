@@ -4,6 +4,8 @@ import { Link } from "react-router-dom";
 import "./LoginPage.css";
 import toast from 'react-hot-toast';
 import { saveToken } from "../utils/session";
+import { errorMessage } from "../services/api";
+import { login } from "../services/AuthService";
 
 function LoginPage() {
   const [username, setUsername] = useState("");
@@ -15,30 +17,13 @@ function LoginPage() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-   const response = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/login`, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ username, password }),
-    });
-        if (response.ok) {
-            const data = await response.json();
-            toast.success("Login successful")
-                saveToken(data.token);
-                navigate("/workspace");
-        } else  if (response.status === 401) {
-            toast.error("Invalid username or password");
-        } else if (response.status === 400) {
-            toast.error("Invalid request");
-        }  else if (response.status === 500) {
-            toast.error("Server error, please try again later");
-        } else if (response.status === 429) {
-            toast.error("Too many requests, please try again later");
-        } else {
-            toast.error("Something went wrong, please try again");
-        }
-
+    try {
+      saveToken(await login(username, password));
+      toast.success("Login successful");
+      navigate("/workspace");
+    } catch (error: unknown) {
+      toast.error(errorMessage(error, { 401: "Invalid username or password" }));
+    }
   };
 
   return (

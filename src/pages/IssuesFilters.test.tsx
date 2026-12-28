@@ -48,3 +48,9 @@ test("only people in the workspace can be assigned", async () => {
   const list = (await screen.findByText("Assign Developer")).parentElement!;
   expect(within(list).getAllByRole("option").map((option) => option.textContent)).toEqual(["Ivan", "Marko", "Petar"]);
 });
+
+test("choosing the filter that is already on does not leave the page loading", async () => {
+  await screen.findByText("One");
+  await userEvent.click(screen.getAllByRole("button", { name: "All" })[0]);
+  expect(screen.queryByText("Loading issues...")).not.toBeInTheDocument();
+});

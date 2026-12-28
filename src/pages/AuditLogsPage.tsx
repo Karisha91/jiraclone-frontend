@@ -1,8 +1,9 @@
 import Navbar from '../components/Navbar';
 import { useEffect, useState } from "react";
-import { AuditLog, getAuditLogs } from '../services/AuditService';
+import { type AuditLog, getAuditLogs } from '../services/AuditService';
 import './AuditLogsPage.css';
 import toast from 'react-hot-toast';
+import { errorMessage } from "../services/api";
 
 function AuditLogsPage() {
 
@@ -11,7 +12,7 @@ function AuditLogsPage() {
     useEffect(() => {
         getAuditLogs()
             .then(data => setAuditLogs(data))
-            .catch(() => toast.error("Failed to load audit logs"));
+            .catch((error) => toast.error(errorMessage(error)));
     }, []);
 
     return (

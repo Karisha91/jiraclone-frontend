@@ -93,8 +93,7 @@ http.put(`*/api/issues/:id/assign`, async ({ params, request }) => {
     const body = await request.json() as {projectName: string, description: string}
     return HttpResponse.json({ id: 3, projectName: body.projectName, description: body.description, workspaceId: 1, issues: [] })
 }),
-    http.get(`*/api/issues/:id`, ({ params }) => {
-        const { id } = params
+    http.get(`*/api/issues/:id`, () => {
         return HttpResponse.json({id: 5, 
             title:"TestIssue", 
             description: "TestDescription",
@@ -106,8 +105,7 @@ http.put(`*/api/issues/:id/assign`, async ({ params, request }) => {
              workspaceId: 7})
 
     }),
-    http.get(`*/api/comments/:id`, ({ params }) => {
-        const { id } = params
+    http.get(`*/api/comments/:id`, () => {
         return HttpResponse.json({
         content: fakeComments,
         totalPages: 1,
@@ -119,7 +117,7 @@ http.put(`*/api/issues/:id/assign`, async ({ params, request }) => {
 
     }),
     http.post(`*/api/comments`, async ({request}) => {
-        const body = await request.json() as {content: String}
+        const body = await request.json() as {content: string}
         return HttpResponse.json({id: 1, content:body.content, createdAt:"2026-05-03T10:00:00", author: "Ivan" })
 
     }),
@@ -130,9 +128,8 @@ http.put(`*/api/issues/:id/assign`, async ({ params, request }) => {
                 {status: 200}
                 ) 
     }),
-    http.put(`*/api/issues/:id`, async  ({ params, request }) => {
-         const { id } = params
-         const body = await request.json() as {title: String, description: String, status: Status, priority: Priority}
+    http.put(`*/api/issues/:id`, async  ({ request }) => {
+         const body = await request.json() as {title: string, description: string, status: Status, priority: Priority}
          return HttpResponse.json({id: 5, title: body.title, description: body.description, status: body.status, priority: body.priority})
     }),
     http.get(`*/api/issues/project/:id`, ({ request }) => {

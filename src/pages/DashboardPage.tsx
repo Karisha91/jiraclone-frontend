@@ -1,11 +1,11 @@
 
 import { useState, useEffect } from 'react';
 import Navbar from '../components/Navbar'
-import { Project } from '../services/ProjectService';
-import { getAllIssuesByWorkspaceId, Issue } from '../services/IssueService';
+import { getAllProjectsByWorkspaceId, type Project } from '../services/ProjectService';
+import { getAllIssuesByWorkspaceId, type Issue } from '../services/IssueService';
 import "./DashboardPage.css";
 import { Link } from 'react-router-dom';
-import { getAllProjectsByWorkspaceId } from '../services/WorkspaceService';
+import { errorMessage } from "../services/api";
 import { useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 
@@ -24,13 +24,13 @@ function DashboardPage() {
     useEffect(() => {
         getAllProjectsByWorkspaceId(Number(workspaceId))
         .then(data => setProjects(data))
-        .catch(() => toast.error("Could not load the projects"))
-    }, [])
+        .catch((error) => toast.error(errorMessage(error)))
+    }, [workspaceId])
     useEffect(() => {
          getAllIssuesByWorkspaceId(Number(workspaceId))
         .then(data => setIssues(data))
-        .catch(() => toast.error("Could not load the issues"))
-    }, [])
+        .catch((error) => toast.error(errorMessage(error)))
+    }, [workspaceId])
 
 
 

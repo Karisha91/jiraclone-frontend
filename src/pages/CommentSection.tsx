@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react";
 import {
   getCommentsByIssueId,
+  addComment,
   deleteComment,
-  Comment,
-  PageResponse,
+  type Comment,
+  type PageResponse,
 } from "../services/IssueService";
 import "./IssuePage.css";
 import AddCommentForm from "./AddCommentForm";
 import toast from 'react-hot-toast';
-import { authFetch } from "../utils/session";
+import { errorMessage } from "../services/api";
 
 function CommentSection({
   issueId,
@@ -22,7 +23,6 @@ const [comments, setComments] = useState<PageResponse<Comment>>({
     content: [],
     totalPages: 0,
     totalElements: 0,
-    pageNumber: 0,
     last: false,
     first: true,
   });
@@ -31,83 +31,48 @@ const [comments, setComments] = useState<PageResponse<Comment>>({
 
 
 
-const addComment = async (comment: string):  Promise<boolean>  => {
+const handleAddComment = async (content: string): Promise<boolean> => {
     try {
-      const response = await authFetch(
-        `${import.meta.env.VITE_API_URL}/api/comments`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            content: comment,
-            issueId: issueId
-          }),
-        },
-      );
-      if (!response.ok) {
-        if (response.status === 403) {
-          toast.error("You are not authorized to create a comment");
-        } else if (response.status === 400) {
-          toast.error("Invalid comment data");
-        }
-        else {
-          toast.error("Something went wrong, please try again");
-        }
-        return false;
-      }
-      const data = await response.json();
+      const added = await addComment(issueId, content);
       toast.success("Comment added!")
-      setComments({
-        ...comments,
-        content: [...comments.content, data],
-        totalElements: comments.totalElements + 1,
-      });
+      setComments((prev) => ({
+        ...prev,
+        content: [...prev.content, added],
+        totalElements: prev.totalElements + 1,
+      }));
       return true;
     } catch (error: unknown) {
-      toast.error(`Error creating comment: ${error}`);
+      toast.error(errorMessage(error));
       return false;
     }
   };
 
-
-
-
-
  const deleteCom = async (commentId: number) => {
     try {
-      const response = await deleteComment(commentId);
-      if (!response.ok) {
-        if (response.status === 403) {
-          toast.error("You are not authorized to delete this comment");
-        } else {
-          toast.error("Something went wrong, please try again");
-        }
-        return;
-      }
+      await deleteComment(commentId);
       toast.success("Comment removed!")
-      setComments({
-        ...comments,
-        content: comments.content.filter(
-          (comment: Comment) => comment.id !== commentId,
-        ),
-        totalElements: comments.totalElements - 1,
-      });
+      setComments((prev) => ({
+        ...prev,
+        content: prev.content.filter((comment) => comment.id !== commentId),
+        totalElements: prev.totalElements - 1,
+      }));
     } catch (error: unknown) {
-      toast.error(`Error deleting comment: ${error}`);
+      toast.error(errorMessage(error));
     }
   };
 
 
 useEffect(() => {
-    getCommentsByIssueId(Number(issueId), currentPage).then((data) =>
-      setComments({
-        ...data,
-        content: [...comments.content, ...data.content],
-      }),
-    ).catch(() => toast.error("Could not load the comments"));
+    let outdated = false;
+    getCommentsByIssueId(issueId, currentPage)
+      .then((data) => {
+        if (outdated) return;
+        setComments((prev) => ({ ...data, content: [...prev.content, ...data.content] }));
+      })
+      .catch((error) => !outdated && toast.error(errorMessage(error)));
+    return () => {
+      outdated = true;
+    };
   }, [issueId, currentPage]);
 
 
@@ -150,7 +115,7 @@ useEffect(() => {
               Show more...
             </button>
           </div>
-          <AddCommentForm addComment={addComment} />
+          <AddCommentForm addComment={handleAddComment} />
         </div>
     )
 }

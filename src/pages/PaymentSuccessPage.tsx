@@ -20,7 +20,7 @@ export default function PaymentSuccessPage() {
         }, 1000);
 
         return () => clearInterval(interval);
-    }, []);
+    }, [navigate]);
 
     return (
         <div className="success-wrap">

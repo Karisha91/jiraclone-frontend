@@ -7,6 +7,7 @@ import Navbar from "../components/Navbar";
 import { createCheckoutSession } from "../services/CheckoutService";
 import { getMyAccount } from "../services/AccountService";
 import toast from "react-hot-toast";
+import { errorMessage } from "../services/api";
 
 function SettingsPage() {
   const { workspaceId } = useParams<{ workspaceId: string }>();
@@ -17,7 +18,7 @@ function SettingsPage() {
   useEffect(() => {
     getMyAccount()
       .then((account) => setCanUpgrade(account.subscriptionStatus !== "PREMIUM"))
-      .catch(() => toast.error("Could not load your plan"));
+      .catch((error) => toast.error(errorMessage(error)));
   }, []);
 
 
@@ -26,7 +27,7 @@ function SettingsPage() {
       const url = await createCheckoutSession();
       window.location.assign(url);
     } catch (error: unknown) {
-      toast.error(error instanceof Error ? error.message : "Could not start the payment. Try again later.");
+      toast.error(errorMessage(error));
     }
   }
 

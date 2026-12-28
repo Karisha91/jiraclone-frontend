@@ -1,5 +1,5 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import "./App.css";
 import LoginPage from "./pages/LoginPage";
 import DashboardPage from "./pages/DashboardPage";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -24,6 +24,9 @@ import PaymentCancelPage from "./pages/PaymentCancelPage";
 import { useToken } from "./utils/session";
 import { getUserIdFromToken } from "./utils/auth";
 
+// Shows every design system component. Left out of the built app.
+const DesignSystemPage = import.meta.env.DEV ? lazy(() => import("./pages/DesignSystemPage")) : null;
+
 function App() {
 
   // Renders again on login and logout, which starts and stops the notifications
@@ -37,6 +40,7 @@ function App() {
     <BrowserRouter>
     <Toaster position="top-right" />
       <Routes>
+        {DesignSystemPage && <Route path="/design-system" element={<Suspense><DesignSystemPage /></Suspense>} />}
         <Route path="/success" element={<PaymentSuccessPage />} />
         <Route path="/cancel" element={<PaymentCancelPage />} />
         <Route path="/workspace/:workspaceId/settings" element={

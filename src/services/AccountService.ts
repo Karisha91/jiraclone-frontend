@@ -1,39 +1,27 @@
-import { authFetch, readJson } from "../utils/session";
+import { api } from "./api";
 
 export interface Account {
-    id: number;
-    username: string;
-    email: string;
-    role: string;
-    avatarUrl: string | null;
-    subscriptionStatus: "FREE" | "PREMIUM" | "EXPIRED";
+  id: number;
+  username: string;
+  email: string;
+  role: string;
+  avatarUrl: string | null;
+  subscriptionStatus: "FREE" | "PREMIUM" | "EXPIRED";
 }
 
-const ME = `${import.meta.env.VITE_API_URL}/api/users/me`;
+export const getMyAccount = () => api<Account>("/api/users/me");
 
-const authorization = () => ({ Authorization: `Bearer ${localStorage.getItem("token")}` });
+/** Resolves with a new login token. */
+export const changePassword = (oldPassword: string, newPassword: string) =>
+  api<string>("/api/users/me/change-password", { method: "PUT", body: { oldPassword, newPassword } });
 
-export const getMyAccount = async (): Promise<Account> =>
-    readJson(await authFetch(ME, { headers: authorization() }));
+/** Resolves with a new login token. */
+export const changeUsername = (username: string) =>
+  api<string>("/api/users/me/username", { method: "PUT", body: username });
 
-/** A good answer holds a new login token. */
-export const changePassword = (oldPassword: string, newPassword: string): Promise<Response> =>
-    authFetch(`${ME}/change-password`, {
-        method: "PUT",
-        headers: { ...authorization(), "Content-Type": "application/json" },
-        body: JSON.stringify({ oldPassword, newPassword }),
-    });
-
-/** A good answer holds a new login token. */
-export const changeUsername = (username: string): Promise<Response> =>
-    authFetch(`${ME}/username`, {
-        method: "PUT",
-        headers: { ...authorization(), "Content-Type": "text/plain" },
-        body: username,
-    });
-
-export const uploadAvatar = (avatar: File): Promise<Response> => {
-    const body = new FormData();
-    body.append("avatar", avatar);
-    return authFetch(`${ME}/upload`, { method: "POST", headers: authorization(), body });
+/** Resolves with the address of the picture. */
+export const uploadAvatar = (avatar: File) => {
+  const body = new FormData();
+  body.append("avatar", avatar);
+  return api<string>("/api/users/me/upload", { method: "POST", body });
 };

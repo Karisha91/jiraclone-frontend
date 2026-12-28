@@ -8,12 +8,13 @@ import {
   deleteIssue,
   getIssuesByProjectId,
   createIssue,
-  Issue,
-  Status,
-  Priority,
+  type Issue,
+  type Status,
+  type Priority,
   assignDeveloperToIssue,
 } from "../services/IssueService";
-import { getWorkspace, OwnerSummary } from "../services/WorkspaceService";
+import { errorMessage } from "../services/api";
+import { getWorkspace, type OwnerSummary } from "../services/WorkspaceService";
 import toast from "react-hot-toast";
 
 function IssuesPage() {
@@ -22,7 +23,7 @@ function IssuesPage() {
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState("TO_DO");
   const [priority, setPriority] = useState("LOW");
-  const [loading, setLoading] = useState(false);
+  const [loaded, setLoaded] = useState(""); // the request whose answer is on screen
   const [filter, setFilter] = useState("ALL");
   const [filterPriority, setFilterPriority] = useState("ALL");
   const [currentPage, setCurrentPage] = useState(0);
@@ -40,6 +41,9 @@ function IssuesPage() {
   const navigate = useNavigate();
   const { workspaceId, id } = useParams<{ workspaceId: string; id: string }>();
 
+  const request = [id, currentPage, filter, filterPriority, showMyIssues].join();
+  const loading = loaded !== request;
+
   // The API filters, because only one page of issues is loaded here
   const changeFilters = (change: () => void) => {
     change();
@@ -52,21 +56,11 @@ function IssuesPage() {
 
   const handleDeleteIssue = async (issueId: number) => {
     try {
-      const response = await deleteIssue(issueId);
-      if (!response.ok) {
-        if (response.status === 403) {
-          toast.error("You are not authorized to delete this issue");
-        } else if (response.status === 404) {
-          toast.error("Issue not found");
-        } else {
-          toast.error("Something went wrong, please try again");
-        }
-        return;
-      }
+      await deleteIssue(issueId);
       toast.success("Issue removed!");
       setIssues(issues.filter((issue) => issue.id !== issueId));
     } catch (error: unknown) {
-      toast.error(`Error deleting issue: ${error}`);
+      toast.error(errorMessage(error));
     }
   };
 
@@ -76,26 +70,13 @@ function IssuesPage() {
     e.preventDefault();
     if (!id) return;
     try {
-      const response = await createIssue(
+      const newIssue = await createIssue(
         title,
         description,
         status as Status,
         priority as Priority,
         Number(id),
       );
-      if (!response.ok) {
-        if (response.status === 403) {
-          toast.error("You are not authorized to create this issue");
-        } else if (response.status === 400) {
-          toast.error("Invalid request");
-        } else {
-          toast.error("Something went wrong, please try again");
-        }
-        return;
-      }
-
-      const newIssue = await response.json();
-
       setIssues([...issues, newIssue]);
       toast.success("Issue created!");
       setTitle("");
@@ -108,16 +89,8 @@ function IssuesPage() {
         });
       }
     } catch (error: unknown) {
-      toast.error(`Error creating issue: ${error}`);
+      toast.error(errorMessage(error));
     }
-  };
-
-  // Only people in this workspace can be assigned
-  const getDevelopers = async () => {
-    const { owner, members } = await getWorkspace(Number(workspaceId));
-    const people = [owner, ...members.filter((member) => member.id !== owner.id)];
-    setDevelopers(people);
-    setSelectedDeveloperId(people[0].id);
   };
 
   const handleAssignDeveloper = async (
@@ -125,32 +98,18 @@ function IssuesPage() {
     developerId: number,
   ) => {
     try {
-      const response = await assignDeveloperToIssue(issueId, developerId);
-      if (!response.ok) {
-        if (response.status === 403) {
-          toast.error(
-            "You are not authorized to assign a developer to this issue",
-          );
-        } else if (response.status === 404) {
-          toast.error("Issue or developer not found");
-        } else {
-          toast.error("Something went wrong, please try again");
-        }
-        return;
-      }
-      const updatedIssue = await response.json();
+      const updatedIssue = await assignDeveloperToIssue(issueId, developerId);
       toast.success("Issue assigned!");
       setIssues(
         issues.map((issue) => (issue.id === issueId ? updatedIssue : issue)),
       );
     } catch (error: unknown) {
-      toast.error(`Error assigning developer: ${error}`);
+      toast.error(errorMessage(error));
     }
   };
 
   useEffect(() => {
     let outdated = false; // a slow answer for an earlier filter must not replace a newer one
-    setLoading(true);
     getIssuesByProjectId(Number(id), currentPage, 10, {
       status: filter === "ALL" ? undefined : (filter as Status),
       priority: filterPriority === "ALL" ? undefined : (filterPriority as Priority),
@@ -161,15 +120,22 @@ function IssuesPage() {
         setTotalPages(data.totalPages);
         setIssues(data.content);
       })
-      .catch(() => !outdated && toast.error("Could not load the issues"))
-      .finally(() => !outdated && setLoading(false));
+      .catch((error) => !outdated && toast.error(errorMessage(error)))
+      .finally(() => !outdated && setLoaded(request));
     return () => {
       outdated = true;
     };
-  }, [id, currentPage, filter, filterPriority, showMyIssues]);
+  }, [id, currentPage, filter, filterPriority, showMyIssues, request]);
 
+  // Only people in this workspace can be assigned
   useEffect(() => {
-    getDevelopers().catch(() => toast.error("Could not load the members"));
+    getWorkspace(Number(workspaceId))
+      .then(({ owner, members }) => {
+        const people = [owner, ...members.filter((member) => member.id !== owner.id)];
+        setDevelopers(people);
+        setSelectedDeveloperId(people[0].id);
+      })
+      .catch((error) => toast.error(errorMessage(error)));
   }, [workspaceId]);
 
   return (
@@ -284,7 +250,7 @@ function IssuesPage() {
             <div key={issue.id} className="issues-item">
               <img
                 src={issue.reporterAvatarUrl || defaultAvatarUrl}
-                alt={issue.reporterUsername}
+                alt={issue.reporterUsername ?? "Reporter"}
                 className="assignee-avatar"
               />
 
@@ -324,7 +290,7 @@ function IssuesPage() {
 
                 <img
                   src={issue.assigneeAvatarUrl || defaultAvatarUrl}
-                  alt={issue.assigneeUsername}
+                  alt={issue.assigneeUsername ?? "Unassigned"}
                   className="assignee-avatar"
                 />
               </div>

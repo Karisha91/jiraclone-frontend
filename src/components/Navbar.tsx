@@ -9,7 +9,7 @@ import { clearSession } from "../utils/session";
 function Navbar() {
   const { notifications, markAsRead } = useNotificationContext();
   const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
   const user = getUserRoleFromToken();
@@ -17,8 +17,8 @@ function Navbar() {
   const workspaceId = localStorage.getItem("workspaceId");
 
   useEffect(() => {
-    function handleClickOutside(event) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setIsOpen(false);
       }
     }

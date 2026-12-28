@@ -1,5 +1,7 @@
 import { useState } from "react";
 import "./ForgotPassword.css";
+import { errorMessage } from "../services/api";
+import { forgotPassword } from "../services/AuthService";
 
 function ForgotPassword() {
   const [email, setEmail] = useState("");
@@ -10,22 +12,11 @@ function ForgotPassword() {
     e.preventDefault();
     setError("");
     setMessage("");
-    const response = await fetch(
-      `${import.meta.env.VITE_API_URL}/api/auth/forgot-password`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      }
-    );
-    if (response.ok) {
-      const text = await response.text();
-      setMessage(text);
+    try {
+      setMessage(await forgotPassword(email));
       setEmail("");
-    } else if (response.status === 429) {
-      setError("Too many requests, please try again later");
-    } else {
-      setError("Something went wrong, please try again");
+    } catch (error: unknown) {
+      setError(errorMessage(error));
     }
   };
 

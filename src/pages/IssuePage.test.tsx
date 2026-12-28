@@ -1,4 +1,4 @@
-import { render, screen, within} from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { Route, Routes } from 'react-router-dom'
 import IssuePage from './IssuePage'
@@ -22,7 +22,7 @@ describe('IssuePage', () => {
             </MemoryRouter>
         )
         expect(screen.getByRole('heading', {name: /Issue Details/i})).toBeInTheDocument()
-    }),
+    })
     test('should display issue details', async () => {
         render(
             <MemoryRouter initialEntries={['/issues/5']}>
@@ -32,7 +32,7 @@ describe('IssuePage', () => {
             </MemoryRouter>
         )
         expect(await screen.findByText('TestDescription')).toBeInTheDocument();
-    }),
+    })
     test('should display comments', async () => {
         render(
             <MemoryRouter initialEntries={['/issues/5']}>
@@ -43,7 +43,7 @@ describe('IssuePage', () => {
         )
         expect(await screen.findByText('Ivan')).toBeInTheDocument()
         expect(await screen.findByText('Marko')).toBeInTheDocument()
-    }),
+    })
     test('should add comment', async () => {
         render(
             <MemoryRouter initialEntries={['/issues/5']}>
@@ -56,7 +56,7 @@ describe('IssuePage', () => {
         await user.type(screen.getByPlaceholderText(/Add a comment/i), 'Test comment')
         await user.click(screen.getByRole('button', {name: /Post/i}))
         expect(screen.getByText('Test comment')).toBeInTheDocument()
-    }),
+    })
     test('should delete comment', async () => {
         render(
             <MemoryRouter initialEntries={['/issues/5']}>
@@ -69,7 +69,7 @@ describe('IssuePage', () => {
         await screen.findByText('Introduced testing for issue page')
         await user.click(screen.getAllByRole('button', {name: /delete/i})[0])
         expect(screen.queryByText('Introduced testing for issue page')).not.toBeInTheDocument()
-    }),
+    })
     test('should edit form appear', async () => {
         render(
             <MemoryRouter initialEntries={['/issues/5']}>
@@ -82,7 +82,7 @@ describe('IssuePage', () => {
         const user = userEvent.setup()
         await user.click(screen.getByRole('button', {name: /Edit issue/i}))
         expect(await screen.findByRole('button', {name: /Save Changes/i})).toBeInTheDocument();
-    }),
+    })
     test('should update issue', async () => {
         render(
             <MemoryRouter initialEntries={['/issues/5']}>

@@ -6,35 +6,26 @@ import "./Projects.css";
 import {
   deleteProject,
   createProject,
-  Project,
+  getAllProjectsByWorkspaceId,
+  type Project,
 } from "../services/ProjectService";
-import { getAllProjectsByWorkspaceId } from "../services/WorkspaceService";
+import { errorMessage } from "../services/api";
 import toast from "react-hot-toast";
 
 function ProjectsPage() {
   const [projectName, setProjectName] = useState("");
   const [description, setDescription] = useState("");
   const [projects, setProjects] = useState<Project[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const { workspaceId } = useParams<{ workspaceId: string }>();
 
   const handleDelete = async (id: number) => {
     try {
-      const response = await deleteProject(id);
-      if (!response.ok) {
-        if (response.status === 403) {
-          toast.error("You are not authorized to delete this project");
-        } else if (response.status === 404) {
-          toast.error("Project not found");
-        } else {
-          toast.error("Something went wrong, please try again");
-        }
-        return;
-      }
+      await deleteProject(id);
       setProjects((prev) => prev.filter((project) => project.id !== id));
       toast.success("Project deleted!");
     } catch (error: unknown) {
-      toast.error(`Error deleting project: ${error}`);
+      toast.error(errorMessage(error));
     }
   };
 
@@ -46,40 +37,26 @@ function ProjectsPage() {
     }
     if (workspaceId) {
       try {
-        const response = await createProject(
+        const data = await createProject(
           projectName,
           description,
           Number(workspaceId),
         );
-
-        if (!response.ok) {
-          if (response.status === 403) {
-            toast.error("You are not authorized to create a project");
-          } else if (response.status === 400) {
-            toast.error("Invalid project data");
-          } else {
-            toast.error("Something went wrong, please try again");
-          }
-          return;
-        }
-
-        const data = await response.json();
         setProjects([...projects, data]);
         toast.success("Project created!");
         setProjectName("");
         setDescription("");
       } catch (error: unknown) {
-        toast.error(`Error creating project: ${error}`);
+        toast.error(errorMessage(error));
       }
     }
   };
 
   useEffect(() => {
     if (workspaceId) {
-      setLoading(true);
       getAllProjectsByWorkspaceId(Number(workspaceId)).then((data) => {
         setProjects(data);
-      }).catch(() => toast.error("Could not load the projects"))
+      }).catch((error) => toast.error(errorMessage(error)))
         .finally(() => setLoading(false));
     }
   }, [workspaceId]);

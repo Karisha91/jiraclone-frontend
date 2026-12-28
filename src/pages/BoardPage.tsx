@@ -4,14 +4,15 @@ import Navbar from "../components/Navbar";
 import "./BoardPage.css";
 import {
   getIssuesByProjectIdForBoard,
-  Issue,
+  type Issue,
   moveIssueToStatus,
-  Status,
+  type Status,
 } from "../services/IssueService";
 import { DndContext, useDroppable, DragOverlay } from "@dnd-kit/core";
 import { SortableContext, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import toast from "react-hot-toast";
+import { errorMessage } from "../services/api";
 
 function groupIssuesByStatus(issues: Issue[]): Record<Status, Issue[]> {
   const grouped: Record<Status, Issue[]> = {
@@ -114,15 +115,14 @@ function DroppableColumn({
 function BoardPage() {
   const [issues, setIssues] = useState<Issue[]>([]);
   const { id } = useParams<{ id: string }>();
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [activeIssue, setActiveIssue] = useState<Issue | null>(null);
 
   useEffect(() => {
     if (!id) return;
-    setLoading(true);
     getIssuesByProjectIdForBoard(Number(id)).then((data) => {
       setIssues(data);
-    }).catch(() => toast.error("Could not load the board"))
+    }).catch((error) => toast.error(errorMessage(error)))
       .finally(() => setLoading(false));
   }, [id]);
 
@@ -168,7 +168,7 @@ function BoardPage() {
             );
             const movingDown = draggedIssueOriginalIndex < overIndexInFullList;
 
-            // Only now filter out the dragged issue, for the actual math.
+           
             const targetColumnIssues = fullTargetColumn.filter(
               (issue) => issue.id !== issueId,
             );
@@ -187,12 +187,12 @@ function BoardPage() {
                     : issue,
                 ),
               );
-            });
+            }).catch((error) => toast.error(errorMessage(error)));
             setActiveIssue(null);
           }}
         >
           <div className="board-columns">
-            <DroppableColumn status={Status.TO_DO}>
+            <DroppableColumn status="TO_DO">
               <h3 className="board-column-title">To Do</h3>
               <SortableContext items={grouped.TO_DO.map((issue) => issue.id)}>
                 <div className="board-column-cards">
@@ -203,7 +203,7 @@ function BoardPage() {
               </SortableContext>
             </DroppableColumn>
 
-            <DroppableColumn status={Status.IN_PROGRESS}>
+            <DroppableColumn status="IN_PROGRESS">
               <h3 className="board-column-title">In Progress</h3>
               <SortableContext
                 items={grouped.IN_PROGRESS.map((issue) => issue.id)}
@@ -216,7 +216,7 @@ function BoardPage() {
               </SortableContext>
             </DroppableColumn>
 
-            <DroppableColumn status={Status.IN_REVIEW}>
+            <DroppableColumn status="IN_REVIEW">
               <h3 className="board-column-title">In Review</h3>
               <SortableContext
                 items={grouped.IN_REVIEW.map((issue) => issue.id)}
@@ -229,7 +229,7 @@ function BoardPage() {
               </SortableContext>
             </DroppableColumn>
 
-            <DroppableColumn status={Status.DONE}>
+            <DroppableColumn status="DONE">
               <h3 className="board-column-title">Done</h3>
               <SortableContext items={grouped.DONE.map((issue) => issue.id)}>
                 <div className="board-column-cards">

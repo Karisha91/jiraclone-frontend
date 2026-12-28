@@ -4,14 +4,15 @@ import Navbar from "../components/Navbar";
 import {
   getIssueById,
   updateIssue,
-  Issue,
-  Status,
-  Priority,
+  type Issue,
+  type Status,
+  type Priority,
 } from "../services/IssueService";
 import "./IssuePage.css";
 import { useNavigate } from "react-router-dom";
 import CommentSection from "./CommentSection";
 import toast from 'react-hot-toast';
+import { errorMessage } from "../services/api";
 
 function IssuePage() {
   const [issue, setIssue] = useState<Issue | null>(null);
@@ -23,8 +24,8 @@ function IssuePage() {
   useEffect(() => {
     getIssueById(Number(id))
       .then((data) => setIssue(data))
-      .catch(() => toast.error("Could not load the issue"));
-  }, []);
+      .catch((error) => toast.error(errorMessage(error)));
+  }, [id]);
 
   
 
@@ -32,25 +33,17 @@ function IssuePage() {
   const update = async () => {
     if (!issue) return;
     try {
-      const response = await updateIssue(
+      await updateIssue(
         issue.title,
         issue.description,
         issue.status,
         issue.priority,
         issue.id,
       );
-      if (!response.ok) {
-        if (response.status === 403) {
-          toast.error("You are not authorized to update this issue");
-        } else {
-          toast.error("Something went wrong, please try again");
-        }
-        return;
-      }
       toast.success("Update successful");
       setIsEditing(false);
     } catch (error: unknown) {
-      toast.error(`Error updating issue: ${error}`);
+      toast.error(errorMessage(error));
     }
   };
 
@@ -136,7 +129,7 @@ function IssuePage() {
           </div>
         )}
 
-        <CommentSection issueId={Number(id)} />
+        <CommentSection key={id} issueId={Number(id)} />
       </div>
     </div>
   );

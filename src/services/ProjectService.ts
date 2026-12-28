@@ -1,46 +1,19 @@
-import { authFetch, readJson } from "../utils/session";
-import { Issue } from "../services/IssueService";
+import { api } from "./api";
+import type { Issue } from "./IssueService";
 
 export interface Project {
-    id: number;
-    projectName: string;
-    description: string;
-    workspaceId: number;
-    issues: Issue[];
-
+  id: number;
+  projectName: string;
+  description: string;
+  workspaceId: number;
+  /** Only id, title, status and priority. */
+  issues: Pick<Issue, "id" | "title" | "status" | "priority">[];
 }
 
+export const getAllProjectsByWorkspaceId = (workspaceId: number) =>
+  api<Project[]>(`/api/workspace/${workspaceId}/projects`);
 
+export const createProject = (projectName: string, description: string, workspaceId: number) =>
+  api<Project>("/api/projects", { method: "POST", body: { projectName, description, workspaceId } });
 
-
-export const  getProjects = async (): Promise<Project[]> => {
-    
-        const response = await authFetch(`${import.meta.env.VITE_API_URL}/api/projects`, {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        });
-        return readJson(response);
-    
-    
-}
-export const deleteProject = async (id: number): Promise<Response> => {
-    return authFetch(`${import.meta.env.VITE_API_URL}/api/projects/${id}`, {
-      method: "DELETE",
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem("token")}`
-      }
-    });
-  };
-
-  export const createProject = async (projectName: string, description: string, workspaceId: number): Promise<Response> => {
-    return authFetch(`${import.meta.env.VITE_API_URL}/api/projects`, {
-      method: "POST",
-        headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-            "Content-Type": "application/json",
-        }
-        ,body: JSON.stringify({ projectName: projectName, description, workspaceId })
-
-    });
-};
+export const deleteProject = (id: number) => api(`/api/projects/${id}`, { method: "DELETE" });

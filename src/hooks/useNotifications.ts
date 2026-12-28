@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Client } from "@stomp/stompjs";
 import SockJS from "sockjs-client";
-import { getMyNotifications, Notification, markNotificationAsRead } from "../services/notificationService";
+import { API_URL } from "../services/api";
+import { getMyNotifications, type Notification, markNotificationAsRead } from "../services/notificationService";
 
 
 /** Starts when someone logs in (userId is set) and stops when they log out (userId is null). */
@@ -24,7 +25,7 @@ export function useNotifications(userId: number | null) {
       .catch(() => console.error("Could not load the notifications"));
 
     const client = new Client({
-      webSocketFactory: () => new SockJS(`${import.meta.env.VITE_API_URL}/ws`),
+      webSocketFactory: () => new SockJS(`${API_URL}/ws`),
       // Read again on every reconnect, because changing your username gives you a new token
       beforeConnect: (c) => {
         c.connectHeaders = { Authorization: `Bearer ${localStorage.getItem("token")}` };
@@ -47,8 +48,11 @@ export function useNotifications(userId: number | null) {
   }, [userId]);
 
   const markAsRead = async (notificationId: number) => {
-    const response = await markNotificationAsRead(notificationId);
-    if (!response.ok) return;
+    try {
+      await markNotificationAsRead(notificationId);
+    } catch {
+      return; // it stays unread
+    }
     setNotifications((prev) => prev.map((n) => n.id === notificationId ? { ...n, isRead: true } : n));
   };
 
