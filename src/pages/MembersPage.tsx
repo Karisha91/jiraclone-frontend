@@ -48,12 +48,9 @@ function MembersPage() {
         username,
       );
       if (!response.ok) {
-        if (response.status === 401) {
-          const message = await response.text();
-          toast.error(message);
-        }
-       else if (response.status === 403) {
-          toast.error("You are not authorized to add this member");
+        if (response.status === 403) {
+          // Not the owner, or this person already has the maximum number of workspaces
+          toast.error((await response.text()) || "You are not authorized to add this member");
         } else if (response.status === 404) {
           toast.error("Member not found");
         } else if (response.status === 409) {
@@ -77,8 +74,8 @@ function MembersPage() {
     setLoading(true);
     getWorkspace(Number(workspaceId)).then((data) => {
       setMembers(data.members);
-      setLoading(false);
-    });
+    }).catch(() => toast.error("Could not load the members"))
+      .finally(() => setLoading(false));
   }, [workspaceId]);
 
   return (

@@ -21,15 +21,14 @@ import MembersPage from "./pages/MembersPage";
 import ProfilePage from "./pages/ProfilePage";
 import PaymentSuccessPage from "./pages/PaymentSuccessPage";
 import PaymentCancelPage from "./pages/PaymentCancelPage";
+import { useToken } from "./utils/session";
+import { getUserIdFromToken } from "./utils/auth";
 
 function App() {
 
-  const token = localStorage.getItem('token');
-  const payload = token ? token.split('.')[1] : '';
-  const decoded = payload ? JSON.parse(atob(payload)) : null;
-  const userId = decoded?.userId ?? null;
-  
-
+  // Renders again on login and logout, which starts and stops the notifications
+  useToken();
+  const userId = getUserIdFromToken();
   const { notifications, markAsRead } = useNotifications(userId);
   return (
     

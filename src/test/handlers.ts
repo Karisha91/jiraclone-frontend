@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw'
-import { Status } from '../services/IssueService'
-import { Priority } from '../services/IssueService'
+import type { Status } from '../services/IssueService'
+import type { Priority } from '../services/IssueService'
 
 
 const fakeProjects = [
@@ -19,8 +19,8 @@ const fakeComments = [
     {id: 3, content: "FakeComment3", createdAt: "2026-05-03T10:00:00", author: "Petar"}]
     
 const fakeDevelopers = [
-    { id: 1, username: "Marko" },
-    { id: 2, username: "Petar" }
+    { id: 2, username: "Marko" },
+    { id: 3, username: "Petar" }
 ]
 const fakeWorkspaces = [
     { id: 1, name: "FakeWorkspace1", description: "FakeDesc", createdAt: "2026-05-03T10:00:00", owner: { id: 1, username: "Ivan" }, members: [], projects: [] }
@@ -65,8 +65,14 @@ http.get(`*/api/workspace/:workspaceId/issues`, () => {
             ) 
         
     }),
-    http.get(`*/api/users/developers`, () => {
-    return HttpResponse.json(fakeDevelopers)
+    http.get(`*/api/workspace/:workspaceId`, () => {
+    return HttpResponse.json({ ...fakeWorkspaces[0], members: fakeDevelopers })
+}),
+    http.get(`*/api/users/me`, () => {
+    return HttpResponse.json({ id: 1, username: "Ivan", email: "ivan@example.com", role: "DEVELOPER", avatarUrl: null, subscriptionStatus: "FREE" })
+}),
+    http.get(`*/api/notifications`, () => {
+    return HttpResponse.json([])
 }),
 http.put(`*/api/issues/:id/assign`, async ({ params, request }) => {
     const { id } = params
@@ -96,7 +102,8 @@ http.put(`*/api/issues/:id/assign`, async ({ params, request }) => {
              projectName: "TestProject", 
              reporterUsername: "Ivan", 
              assigneeUsername: "Marko", 
-             projectId: 1})
+             projectId: 1,
+             workspaceId: 7})
 
     }),
     http.get(`*/api/comments/:id`, ({ params }) => {
@@ -128,11 +135,15 @@ http.put(`*/api/issues/:id/assign`, async ({ params, request }) => {
          const body = await request.json() as {title: String, description: String, status: Status, priority: Priority}
          return HttpResponse.json({id: 5, title: body.title, description: body.description, status: body.status, priority: body.priority})
     }),
-    http.get(`*/api/issues/project/:id`, ({ params }) => {
+    http.get(`*/api/issues/project/:id`, ({ request }) => {
+    const query = new URL(request.url).searchParams
+    const content = fakeIssues.filter(issue =>
+        (!query.get('status') || issue.status === query.get('status')) &&
+        (!query.get('priority') || issue.priority === query.get('priority')))
     return HttpResponse.json({
-        content: fakeIssues,
+        content,
         totalPages: 1,
-        totalElements: 4,
+        totalElements: content.length,
         pageNumber: 0,
         last: true,
         first: true

@@ -21,7 +21,9 @@ function IssuePage() {
   
 
   useEffect(() => {
-    getIssueById(Number(id)).then((data) => setIssue(data));
+    getIssueById(Number(id))
+      .then((data) => setIssue(data))
+      .catch(() => toast.error("Could not load the issue"));
   }, []);
 
   
@@ -63,7 +65,7 @@ function IssuePage() {
           {issue && (
             <button
               className="back-btn"
-              onClick={() => navigate(`/projects/${issue.projectId}/issues`)}
+              onClick={() => navigate(`/workspace/${issue.workspaceId}/projects/${issue.projectId}/issues`)}
             >
                Back to Issues
             </button>

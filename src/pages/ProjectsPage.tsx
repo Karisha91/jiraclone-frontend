@@ -79,8 +79,8 @@ function ProjectsPage() {
       setLoading(true);
       getAllProjectsByWorkspaceId(Number(workspaceId)).then((data) => {
         setProjects(data);
-        setLoading(false);
-      });
+      }).catch(() => toast.error("Could not load the projects"))
+        .finally(() => setLoading(false));
     }
   }, [workspaceId]);
 

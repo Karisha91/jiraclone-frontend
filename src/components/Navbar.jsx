@@ -4,6 +4,7 @@ import "./Navbar.css";
 import { useNotificationContext } from "../context/NotificationContext";
 import { useState, useRef, useEffect } from "react";
 import { getUserRoleFromToken } from "../utils/auth";
+import { clearSession } from "../utils/session";
 
 function Navbar() {
   const { notifications, markAsRead } = useNotificationContext();
@@ -29,7 +30,7 @@ function Navbar() {
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
+    clearSession();
     navigate("/login");
   };
 
@@ -74,7 +75,12 @@ function Navbar() {
                     onClick={() => {
                       markAsRead(notification.id);
                       setIsOpen(false);
-                      navigate(`/issues/${notification.issueId}`);
+                      if (notification.issueId) {
+                        navigate(`/issues/${notification.issueId}`);
+                      } else if (notification.workspaceId) {
+                        localStorage.setItem("workspaceId", String(notification.workspaceId));
+                        navigate(`/workspace/${notification.workspaceId}/projects`);
+                      }
                     }}
                   >
                     {notification.message}

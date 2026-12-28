@@ -8,6 +8,8 @@ function ForgotPassword() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setError("");
+    setMessage("");
     const response = await fetch(
       `${import.meta.env.VITE_API_URL}/api/auth/forgot-password`,
       {
@@ -20,6 +22,8 @@ function ForgotPassword() {
       const text = await response.text();
       setMessage(text);
       setEmail("");
+    } else if (response.status === 429) {
+      setError("Too many requests, please try again later");
     } else {
       setError("Something went wrong, please try again");
     }

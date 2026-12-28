@@ -20,9 +20,9 @@ describe('IssuesPage', () => {
 
     test('should render issues page', () => {
         render(
-            <MemoryRouter initialEntries={['/projects/1/issues']}>
+            <MemoryRouter initialEntries={['/workspace/7/projects/1/issues']}>
                 <Routes>
-                    <Route path="/projects/:id/issues" element={<IssuesPage />} />
+                    <Route path="/workspace/:workspaceId/projects/:id/issues" element={<IssuesPage />} />
                 </Routes>
             </MemoryRouter>
         )
@@ -31,9 +31,9 @@ describe('IssuesPage', () => {
 
     test('should show loading state initially', async () => {
         render(
-            <MemoryRouter initialEntries={['/projects/1/issues']}>
+            <MemoryRouter initialEntries={['/workspace/7/projects/1/issues']}>
                 <Routes>
-                    <Route path="/projects/:id/issues" element={<IssuesPage />} />
+                    <Route path="/workspace/:workspaceId/projects/:id/issues" element={<IssuesPage />} />
                 </Routes>
             </MemoryRouter>
         )
@@ -42,9 +42,9 @@ describe('IssuesPage', () => {
 
     test('should display projects from API', async () => {
         render(
-            <MemoryRouter initialEntries={['/projects/1/issues']}>
+            <MemoryRouter initialEntries={['/workspace/7/projects/1/issues']}>
                 <Routes>
-                    <Route path="/projects/:id/issues" element={<IssuesPage />} />
+                    <Route path="/workspace/:workspaceId/projects/:id/issues" element={<IssuesPage />} />
                 </Routes>
             </MemoryRouter>
         )
@@ -65,9 +65,9 @@ describe('IssuesPage', () => {
             })
         )
         render(
-            <MemoryRouter initialEntries={['/projects/1/issues']}>
+            <MemoryRouter initialEntries={['/workspace/7/projects/1/issues']}>
                 <Routes>
-                    <Route path="/projects/:id/issues" element={<IssuesPage />} />
+                    <Route path="/workspace/:workspaceId/projects/:id/issues" element={<IssuesPage />} />
                 </Routes>
             </MemoryRouter>
         )
@@ -76,9 +76,9 @@ describe('IssuesPage', () => {
 
     test('should filter issues by status', async () => {
         render(
-            <MemoryRouter initialEntries={['/projects/1/issues']}>
+            <MemoryRouter initialEntries={['/workspace/7/projects/1/issues']}>
                 <Routes>
-                    <Route path="/projects/:id/issues" element={<IssuesPage />} />
+                    <Route path="/workspace/:workspaceId/projects/:id/issues" element={<IssuesPage />} />
                 </Routes>
             </MemoryRouter>
         )
@@ -90,9 +90,9 @@ describe('IssuesPage', () => {
 
     test('should create a new issue', async () => {
         render(
-            <MemoryRouter initialEntries={['/projects/1/issues']}>
+            <MemoryRouter initialEntries={['/workspace/7/projects/1/issues']}>
                 <Routes>
-                    <Route path="/projects/:id/issues" element={<IssuesPage />} />
+                    <Route path="/workspace/:workspaceId/projects/:id/issues" element={<IssuesPage />} />
                 </Routes>
             </MemoryRouter>
         )
@@ -107,9 +107,9 @@ describe('IssuesPage', () => {
 
     test('should delete issue', async () => {
         render(
-            <MemoryRouter initialEntries={['/projects/1/issues']}>
+            <MemoryRouter initialEntries={['/workspace/7/projects/1/issues']}>
                 <Routes>
-                    <Route path="/projects/:id/issues" element={<IssuesPage />} />
+                    <Route path="/workspace/:workspaceId/projects/:id/issues" element={<IssuesPage />} />
                 </Routes>
             </MemoryRouter>
         )

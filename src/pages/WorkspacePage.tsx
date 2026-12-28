@@ -22,18 +22,21 @@ function WorkspacePage() {
       const response = await deleteWorkspace(workspaceId);
       if (!response.ok) {
         if (response.status === 403) {
-          ("You are not authorized to delete this project");
+          toast.error((await response.text()) || "You are not authorized to delete this workspace");
         } else if (response.status === 404) {
-          toast.error("Project not found");
+          toast.error("Workspace not found");
         } else {
           toast.error("Something went wrong, please try again");
         }
         return;
       }
       setWorkspaces(workspaces.filter((space) => space.id !== workspaceId));
+      if (localStorage.getItem("workspaceId") === String(workspaceId)) {
+        localStorage.removeItem("workspaceId");
+      }
       toast.success("Workspace removed!");
     } catch (error: unknown) {
-      toast.error(`Error deleting project: ${error}`);
+      toast.error(`Error deleting workspace: ${error}`);
     }
   };
 
@@ -49,13 +52,9 @@ function WorkspacePage() {
 
       if (!response.ok) {
         if (response.status === 403) {
-          const message = await response.text();
-          toast.error(message);
+          toast.error((await response.text()) || "You are not authorized to create a workspace");
         } else if (response.status === 400) {
           toast.error("Invalid workspace data");
-        } else if (response.status === 401) {
-          const message = await response.text();
-          toast.error(message);
         } else {
           toast.error("Something went wrong, please try again");
         }
@@ -76,8 +75,8 @@ function WorkspacePage() {
     setLoading(true);
     getWorkspaces().then((data) => {
       setWorkspaces(data);
-      setLoading(false);
-    });
+    }).catch(() => toast.error("Could not load the workspaces"))
+      .finally(() => setLoading(false));
   }, []);
 
   return (

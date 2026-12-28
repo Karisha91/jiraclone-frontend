@@ -1,3 +1,4 @@
+import { authFetch, readJson } from "../utils/session";
 import { Project } from "./ProjectService"
 
 
@@ -35,27 +36,27 @@ export interface ProjectSummary {
 
 
 export const getWorkspaces = async (): Promise<Workspace[]> => {
-    const response = await fetch(`${import.meta.env.VITE_API_URL}/api/workspace`, {
+    const response = await authFetch(`${import.meta.env.VITE_API_URL}/api/workspace`, {
         headers: {
             Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
     });
-    return response.json();
+    return readJson(response);
 }
 
 
 export const getAllProjectsByWorkspaceId = async (workspaceId: number): Promise<Project[]> => {
-    const response = await fetch(`${import.meta.env.VITE_API_URL}/api/workspace/${workspaceId}/projects`, {
+    const response = await authFetch(`${import.meta.env.VITE_API_URL}/api/workspace/${workspaceId}/projects`, {
         headers: {
             Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
     });
-    return response.json();
+    return readJson(response);
 }
 
 
 export const addMemberToWorkspace = async (workspaceId: number, username: string): Promise<Response> => {
-    const response = await fetch(`${import.meta.env.VITE_API_URL}/api/workspace/${workspaceId}/members`, {
+    const response = await authFetch(`${import.meta.env.VITE_API_URL}/api/workspace/${workspaceId}/members`, {
         method: "POST",
         headers: {
             Authorization: `Bearer ${localStorage.getItem("token")}`,
@@ -70,16 +71,16 @@ export const addMemberToWorkspace = async (workspaceId: number, username: string
 }
 
 export const getWorkspace = async (workspaceId: number): Promise<Workspace> => {
-    const response = await fetch(`${import.meta.env.VITE_API_URL}/api/workspace/${workspaceId}`, {
+    const response = await authFetch(`${import.meta.env.VITE_API_URL}/api/workspace/${workspaceId}`, {
         headers: {
             Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
     });
-    return response.json();
+    return readJson(response);
 }
 
 export const createWorkspace = async (workspaceName : string, description: string): Promise<Response> => {
-    const response = await fetch (`${import.meta.env.VITE_API_URL}/api/workspace`, {
+    const response = await authFetch(`${import.meta.env.VITE_API_URL}/api/workspace`, {
         method: "POST",
         headers: {
             Authorization: `Bearer ${localStorage.getItem("token")}`,
@@ -94,7 +95,7 @@ export const createWorkspace = async (workspaceName : string, description: strin
 }
 
 export const deleteWorkspace = async (workspaceId : number) : Promise<Response> => {
-    return fetch(`${import.meta.env.VITE_API_URL}/api/workspace/${workspaceId}`, {
+    return authFetch(`${import.meta.env.VITE_API_URL}/api/workspace/${workspaceId}`, {
         method: "DELETE",
         headers: {
             Authorization: `Bearer ${localStorage.getItem("token")}`,
@@ -103,7 +104,7 @@ export const deleteWorkspace = async (workspaceId : number) : Promise<Response> 
 }
 
 export const removeMember = async (workspaceId : number, username: string) : Promise<Response> => {
-    return fetch(`${import.meta.env.VITE_API_URL}/api/workspace/${workspaceId}/members`, {
+    return authFetch(`${import.meta.env.VITE_API_URL}/api/workspace/${workspaceId}/members`, {
         method: "DELETE",
         headers: {
             Authorization: `Bearer ${localStorage.getItem("token")}`,

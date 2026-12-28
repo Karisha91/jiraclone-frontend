@@ -11,15 +11,9 @@ import {
   Issue,
   Status,
   Priority,
-  getAllDevelopers,
-  User,
   assignDeveloperToIssue,
 } from "../services/IssueService";
-import {
-  getUserIdFromToken,
-  getUsernameFromToken,
-  getUserRoleFromToken,
-} from "../utils/auth";
+import { getWorkspace, OwnerSummary } from "../services/WorkspaceService";
 import toast from "react-hot-toast";
 
 function IssuesPage() {
@@ -33,37 +27,27 @@ function IssuesPage() {
   const [filterPriority, setFilterPriority] = useState("ALL");
   const [currentPage, setCurrentPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
-  const [developers, setDevelopers] = useState<User[]>([]);
+  const [developers, setDevelopers] = useState<OwnerSummary[]>([]);
   const [selectedIssueId, setSelectedIssueId] = useState<number | null>(null);
   const [selectedDeveloperId, setSelectedDeveloperId] = useState<number | null>(
     null,
   );
 
   const [showMyIssues, setShowMyIssues] = useState(false);
-  const [workspaceId, setWorkspaceId] = useState<number | null>(null);
-
   const defaultAvatarUrl =
     "https://wp.cskejsaren.se/wp-content/uploads/2026/05/CS2-Default-Knife.webp";
 
   const navigate = useNavigate();
-  const { id } = useParams<{ id: string }>();
+  const { workspaceId, id } = useParams<{ workspaceId: string; id: string }>();
 
-  const filteredIssues =
-    filter === "ALL"
-      ? issues
-      : issues.filter((issue) => issue.status === filter);
-  const filteredIssuesByPriority =
-    filterPriority === "ALL"
-      ? filteredIssues
-      : filteredIssues.filter((issue) => issue.priority === filterPriority);
-  const filteredByAssignee = showMyIssues
-    ? filteredIssuesByPriority.filter((issue) => {
-        return issue.assigneeUsername === getUsernameFromToken();
-      })
-    : filteredIssuesByPriority;
+  // The API filters, because only one page of issues is loaded here
+  const changeFilters = (change: () => void) => {
+    change();
+    setCurrentPage(0);
+  };
 
   const handleToggleMyIssues = () => {
-    setShowMyIssues((prev) => !prev);
+    changeFilters(() => setShowMyIssues((prev) => !prev));
   };
 
   const handleDeleteIssue = async (issueId: number) => {
@@ -92,18 +76,12 @@ function IssuesPage() {
     e.preventDefault();
     if (!id) return;
     try {
-      const userId = getUserIdFromToken();
-      if (!userId) {
-        toast.error("User ID not found");
-        return;
-      }
       const response = await createIssue(
         title,
         description,
         status as Status,
         priority as Priority,
         Number(id),
-        userId,
       );
       if (!response.ok) {
         if (response.status === 403) {
@@ -122,18 +100,24 @@ function IssuesPage() {
       toast.success("Issue created!");
       setTitle("");
       setDescription("");
-      setFilter("ALL");
-      setFilterPriority("ALL");
+      if (filter !== "ALL" || filterPriority !== "ALL" || showMyIssues) {
+        changeFilters(() => {
+          setFilter("ALL");
+          setFilterPriority("ALL");
+          setShowMyIssues(false);
+        });
+      }
     } catch (error: unknown) {
       toast.error(`Error creating issue: ${error}`);
     }
   };
 
+  // Only people in this workspace can be assigned
   const getDevelopers = async () => {
-    await getAllDevelopers().then((data) => {
-      setDevelopers(data);
-      setSelectedDeveloperId(data[0]?.id || null);
-    });
+    const { owner, members } = await getWorkspace(Number(workspaceId));
+    const people = [owner, ...members.filter((member) => member.id !== owner.id)];
+    setDevelopers(people);
+    setSelectedDeveloperId(people[0].id);
   };
 
   const handleAssignDeveloper = async (
@@ -165,20 +149,28 @@ function IssuesPage() {
   };
 
   useEffect(() => {
+    let outdated = false; // a slow answer for an earlier filter must not replace a newer one
     setLoading(true);
-    getIssuesByProjectId(Number(id), currentPage).then((data) => {
-      setTotalPages(data.totalPages);
-      setIssues(data.content);
-      if (data.content.length > 0) {
-        setWorkspaceId(data.content[0].workspaceId);
-      }
-      setLoading(false);
-    });
-  }, [id, currentPage]);
+    getIssuesByProjectId(Number(id), currentPage, 10, {
+      status: filter === "ALL" ? undefined : (filter as Status),
+      priority: filterPriority === "ALL" ? undefined : (filterPriority as Priority),
+      mine: showMyIssues,
+    })
+      .then((data) => {
+        if (outdated) return;
+        setTotalPages(data.totalPages);
+        setIssues(data.content);
+      })
+      .catch(() => !outdated && toast.error("Could not load the issues"))
+      .finally(() => !outdated && setLoading(false));
+    return () => {
+      outdated = true;
+    };
+  }, [id, currentPage, filter, filterPriority, showMyIssues]);
 
   useEffect(() => {
-    getDevelopers();
-  }, []);
+    getDevelopers().catch(() => toast.error("Could not load the members"));
+  }, [workspaceId]);
 
   return (
     <div>
@@ -188,9 +180,7 @@ function IssuesPage() {
           <h1>Issues</h1>
           <button
             className="back-btn"
-            onClick={() =>
-              workspaceId && navigate(`/workspace/${workspaceId}/projects`)
-            }
+            onClick={() => navigate(`/workspace/${workspaceId}/projects`)}
           >
             Back to Projects
           </button>
@@ -210,31 +200,31 @@ function IssuesPage() {
             <div className="filter-buttons">
               <button
                 className={`filter-btn ${filter === "ALL" ? "active" : ""}`}
-                onClick={() => setFilter("ALL")}
+                onClick={() => changeFilters(() => setFilter("ALL"))}
               >
                 All
               </button>
               <button
                 className={`filter-btn ${filter === "TO_DO" ? "active" : ""}`}
-                onClick={() => setFilter("TO_DO")}
+                onClick={() => changeFilters(() => setFilter("TO_DO"))}
               >
                 To Do
               </button>
               <button
                 className={`filter-btn ${filter === "IN_PROGRESS" ? "active" : ""}`}
-                onClick={() => setFilter("IN_PROGRESS")}
+                onClick={() => changeFilters(() => setFilter("IN_PROGRESS"))}
               >
                 In Progress
               </button>
               <button
                 className={`filter-btn ${filter === "IN_REVIEW" ? "active" : ""}`}
-                onClick={() => setFilter("IN_REVIEW")}
+                onClick={() => changeFilters(() => setFilter("IN_REVIEW"))}
               >
                 In Review
               </button>
               <button
                 className={`filter-btn ${filter === "DONE" ? "active" : ""}`}
-                onClick={() => setFilter("DONE")}
+                onClick={() => changeFilters(() => setFilter("DONE"))}
               >
                 Done
               </button>
@@ -245,31 +235,31 @@ function IssuesPage() {
             <div className="filter-buttons">
               <button
                 className={`filter-btn ${filterPriority === "ALL" ? "active" : ""}`}
-                onClick={() => setFilterPriority("ALL")}
+                onClick={() => changeFilters(() => setFilterPriority("ALL"))}
               >
                 All
               </button>
               <button
                 className={`filter-btn ${filterPriority === "LOW" ? "active" : ""}`}
-                onClick={() => setFilterPriority("LOW")}
+                onClick={() => changeFilters(() => setFilterPriority("LOW"))}
               >
                 Low
               </button>
               <button
                 className={`filter-btn ${filterPriority === "MEDIUM" ? "active" : ""}`}
-                onClick={() => setFilterPriority("MEDIUM")}
+                onClick={() => changeFilters(() => setFilterPriority("MEDIUM"))}
               >
                 Medium
               </button>
               <button
                 className={`filter-btn ${filterPriority === "HIGH" ? "active" : ""}`}
-                onClick={() => setFilterPriority("HIGH")}
+                onClick={() => changeFilters(() => setFilterPriority("HIGH"))}
               >
                 High
               </button>
               <button
                 className={`filter-btn ${filterPriority === "CRITICAL" ? "active" : ""}`}
-                onClick={() => setFilterPriority("CRITICAL")}
+                onClick={() => changeFilters(() => setFilterPriority("CRITICAL"))}
               >
                 Critical
               </button>
@@ -290,7 +280,7 @@ function IssuesPage() {
         )}
 
         <div className="issues-list">
-          {filteredByAssignee.map((issue) => (
+          {issues.map((issue) => (
             <div key={issue.id} className="issues-item">
               <img
                 src={issue.reporterAvatarUrl || defaultAvatarUrl}
@@ -392,11 +382,11 @@ function IssuesPage() {
             Previous
           </button>
           <span>
-            Page {currentPage + 1} of {totalPages}
+            Page {currentPage + 1} of {Math.max(totalPages, 1)}
           </span>
           <button
             onClick={() => setCurrentPage((prev) => prev + 1)}
-            disabled={currentPage === totalPages - 1}
+            disabled={currentPage >= totalPages - 1}
           >
             Next
           </button>

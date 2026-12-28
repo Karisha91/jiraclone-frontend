@@ -1,4 +1,11 @@
-import { getUserIdFromToken, getUsernameFromToken } from "../utils/auth";
+import { getUsernameFromToken } from "../utils/auth";
+import { saveToken } from "../utils/session";
+import {
+  changePassword,
+  changeUsername,
+  getMyAccount,
+  uploadAvatar,
+} from "../services/AccountService";
 import { useState, useEffect } from "react";
 import toast from "react-hot-toast";
 import Navbar from "../components/Navbar";
@@ -10,134 +17,71 @@ function ProfilePage() {
   const [currentUsername, setCurrentUsername] = useState(
     getUsernameFromToken(),
   );
-  const userId = getUserIdFromToken();
   const [avatarUrl, setAvatarUrl] = useState("");
   const [isEditing, setIsEditing] = useState(false);
   const [newUsername, setNewUsername] = useState<string>(currentUsername ?? "");
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [oldPassword, setOldPassword] = useState("");
-  const [isOldPasswordValid, setIsOldPasswordValid] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [repeatNewPassword, setRepeatNewPassword] = useState("");
 
-  const getUserAvatar = async (userId: number) => {
-    const response = await fetch(
-      `${import.meta.env.VITE_API_URL}/api/users/${userId}/avatar`,
-      {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-      },
-    );
-    return response.text();
-  };
-
-  const isPasswordValid = async (oldPassword: string): Promise<boolean> => {
-    try {
-      const response = await fetch(
-        `${import.meta.env.VITE_API_URL}/api/users/${userId}/valid-password`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ oldPassword }),
-        },
-      );
-      if (response.ok) {
-        const valid = await response.json();
-        if (valid) {
-          setIsOldPasswordValid(true);
-          setIsChangingPassword(false);
-          return true;
-        }
-        toast.error("Old password is incorrect");
-        setIsOldPasswordValid(false);
-        return false;
-      }
-      return false;
-    } catch {
-      setIsOldPasswordValid(false);
-      return false;
+  const handleChangePassword = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (newPassword !== repeatNewPassword) {
+      toast.error("Passwords do not match");
+      return;
     }
-  };
-
-  const changePassword = async (newPassword: string) => {
     try {
-      const response = await fetch(
-        `${import.meta.env.VITE_API_URL}/api/users/${userId}/change-password`,
-        {
-          method: "PUT",
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ newPassword }),
-        },
-      );
-      if (response.ok) {
-        const newToken = await response.text();
-        localStorage.setItem("token", newToken);
-        toast.success("Password updated");
-        setIsChangingPassword(false);
-        setIsOldPasswordValid(false);
-        setOldPassword("");
-        setNewPassword("");
-        setRepeatNewPassword("");
+      const response = await changePassword(oldPassword, newPassword);
+      if (!response.ok) {
+        toast.error((await response.text()) || "Failed to change password");
+        return;
       }
+      saveToken(await response.text());
+      toast.success("Password updated");
+      setIsChangingPassword(false);
+      setOldPassword("");
+      setNewPassword("");
+      setRepeatNewPassword("");
     } catch {
       toast.error("Failed to change password");
     }
   };
 
-  const changeUsername = async (newUsername: string) => {
-    const response = await fetch(
-      `${import.meta.env.VITE_API_URL}/api/users/${userId}/username`,
-      {
-        method: "PUT",
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-          "Content-Type": "text/plain",
-        },
-        body: newUsername,
-      },
-    );
-    if (response.ok) {
-      const newToken = await response.text();
-      localStorage.setItem("token", newToken);
+  const handleChangeUsername = async () => {
+    try {
+      const response = await changeUsername(newUsername);
+      if (!response.ok) {
+        toast.error((await response.text()) || "Failed to change username");
+        return;
+      }
+      saveToken(await response.text());
       setCurrentUsername(getUsernameFromToken());
       toast.success("Username updated");
       setIsEditing(false);
+    } catch {
+      toast.error("Failed to change username");
     }
-    return response;
   };
 
-  const uploadAvatar = async (avatar: File) => {
-    const formData = new FormData();
-    formData.append("avatar", avatar);
-    const response = await fetch(
-      `${import.meta.env.VITE_API_URL}/api/users/${userId}/upload`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-        body: formData,
-      },
-    );
-    if (response.ok) {
+  const handleUploadAvatar = async (file: File) => {
+    try {
+      const response = await uploadAvatar(file);
+      const url = response.ok ? await response.text() : "";
+      if (!url) {
+        toast.error("Failed to upload avatar");
+        return;
+      }
+      setAvatarUrl(url);
       toast.success("Avatar uploaded successfully");
-      return response.text();
+    } catch {
+      toast.error("Failed to upload avatar");
     }
-    toast.error("Failed to upload avatar");
-    return null;
   };
 
   useEffect(() => {
-    if (userId == null) return;
-    getUserAvatar(userId)
-      .then((url) => setAvatarUrl(url))
+    getMyAccount()
+      .then((account) => setAvatarUrl(account.avatarUrl ?? ""))
       .catch(() => toast.error("Failed to load avatar"));
   }, []);
 
@@ -152,7 +96,7 @@ function ProfilePage() {
               alt="Profile avatar"
               className="profile-avatar"
             />
-            {!isEditing && !isChangingPassword && !isOldPasswordValid && (
+            {!isEditing && !isChangingPassword && (
               <h2 className="profile-username">{currentUsername}</h2>
             )}
 
@@ -165,52 +109,43 @@ function ProfilePage() {
                   value={newUsername}
                   onChange={(e) => setNewUsername(e.target.value)}
                 />
-                <button onClick={() => changeUsername(newUsername)}>
+                <button onClick={handleChangeUsername}>
                   Apply
                 </button>
               </div>
             )}
 
             {isChangingPassword && (
-              <div className="change-password-card">
-                <h4>Enter old password</h4>
+              <form className="change-password-card" onSubmit={handleChangePassword}>
+                <h4>Old password</h4>
                 <input
                   type="password"
+                  aria-label="Old password"
+                  autoComplete="current-password"
+                  required
                   value={oldPassword}
                   onChange={(e) => setOldPassword(e.target.value)}
                 />
-                <button onClick={() => isPasswordValid(oldPassword)}>
-                  Verify
-                </button>
-              </div>
-            )}
-
-            {isOldPasswordValid && (
-              <div className="change-password-card">
                 <h4>New password</h4>
                 <input
                   type="password"
+                  aria-label="New password"
+                  autoComplete="new-password"
+                  required
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                 />
                 <h4>Repeat new password</h4>
                 <input
                   type="password"
+                  aria-label="Repeat new password"
+                  autoComplete="new-password"
+                  required
                   value={repeatNewPassword}
                   onChange={(e) => setRepeatNewPassword(e.target.value)}
                 />
-                <button
-                  onClick={() => {
-                    if (newPassword !== repeatNewPassword) {
-                      toast.error("Passwords do not match");
-                      return;
-                    }
-                    changePassword(newPassword);
-                  }}
-                >
-                  Apply
-                </button>
-              </div>
+                <button type="submit">Apply</button>
+              </form>
             )}
           </div>
 
@@ -220,12 +155,9 @@ function ProfilePage() {
               id="avatar-upload"
               style={{ display: "none" }}
               accept="image/*"
-              onChange={async (e) => {
+              onChange={(e) => {
                 const file = e.target.files?.[0];
-                if (file) {
-                  const url = await uploadAvatar(file);
-                  if (url) setAvatarUrl(url);
-                }
+                if (file) handleUploadAvatar(file);
               }}
             />
             <label htmlFor="avatar-upload" className="profile-action-btn">
@@ -235,7 +167,6 @@ function ProfilePage() {
               onClick={() => {
                 setIsEditing(true);
                 setIsChangingPassword(false);
-                setIsOldPasswordValid(false);
               }}
             >
               Change Username
@@ -244,7 +175,6 @@ function ProfilePage() {
               onClick={() => {
                 setIsChangingPassword(true);
                 setIsEditing(false);
-                setIsOldPasswordValid(false);
               }}
             >
               Change Password

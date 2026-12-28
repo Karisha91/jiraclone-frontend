@@ -8,6 +8,7 @@ import {
 import "./IssuePage.css";
 import AddCommentForm from "./AddCommentForm";
 import toast from 'react-hot-toast';
+import { authFetch } from "../utils/session";
 
 function CommentSection({
   issueId,
@@ -32,7 +33,7 @@ const [comments, setComments] = useState<PageResponse<Comment>>({
 
 const addComment = async (comment: string):  Promise<boolean>  => {
     try {
-      const response = await fetch(
+      const response = await authFetch(
         `${import.meta.env.VITE_API_URL}/api/comments`,
         {
           method: "POST",
@@ -106,7 +107,7 @@ useEffect(() => {
         ...data,
         content: [...comments.content, ...data.content],
       }),
-    );
+    ).catch(() => toast.error("Could not load the comments"));
   }, [issueId, currentPage]);
 
 

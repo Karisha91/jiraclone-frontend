@@ -26,7 +26,6 @@ describe('RegisterPage', () => {
         await user.type(screen.getByPlaceholderText(/username/i), 'test123')
         await user.type(screen.getByPlaceholderText(/password/i), '123')
         await user.type(screen.getByPlaceholderText(/email/i), '123@gmail.com')
-        await user.selectOptions(screen.getByRole('combobox'), 'USER')
         await user.click(screen.getByRole('button', {name: /register/i}))
         expect(toast.error).toHaveBeenCalledWith('Invalid registration data')
 
@@ -48,7 +47,6 @@ describe('RegisterPage', () => {
         await user.type(screen.getByPlaceholderText(/username/i), 'test123')
         await user.type(screen.getByPlaceholderText(/password/i), '123')
         await user.type(screen.getByPlaceholderText(/email/i), '123@gmail.com')
-        await user.selectOptions(screen.getByRole('combobox'), 'USER')
         await user.click(screen.getByRole('button', {name: /register/i}))
         expect(await screen.findByRole('heading', { name: /welcome back/i })).toBeInTheDocument()
         //asd

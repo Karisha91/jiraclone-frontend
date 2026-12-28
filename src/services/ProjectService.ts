@@ -1,3 +1,4 @@
+import { authFetch, readJson } from "../utils/session";
 import { Issue } from "../services/IssueService";
 
 export interface Project {
@@ -14,17 +15,17 @@ export interface Project {
 
 export const  getProjects = async (): Promise<Project[]> => {
     
-        const response = await fetch(`${import.meta.env.VITE_API_URL}/api/projects`, {
+        const response = await authFetch(`${import.meta.env.VITE_API_URL}/api/projects`, {
           headers: {
             Authorization: `Bearer ${localStorage.getItem("token")}`,
           },
         });
-        return response.json();
+        return readJson(response);
     
     
 }
 export const deleteProject = async (id: number): Promise<Response> => {
-    return fetch(`${import.meta.env.VITE_API_URL}/api/projects/${id}`, {
+    return authFetch(`${import.meta.env.VITE_API_URL}/api/projects/${id}`, {
       method: "DELETE",
       headers: {
         Authorization: `Bearer ${localStorage.getItem("token")}`
@@ -33,7 +34,7 @@ export const deleteProject = async (id: number): Promise<Response> => {
   };
 
   export const createProject = async (projectName: string, description: string, workspaceId: number): Promise<Response> => {
-    return fetch(`${import.meta.env.VITE_API_URL}/api/projects`, {
+    return authFetch(`${import.meta.env.VITE_API_URL}/api/projects`, {
       method: "POST",
         headers: {
             Authorization: `Bearer ${localStorage.getItem("token")}`,

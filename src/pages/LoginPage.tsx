@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Link } from "react-router-dom";
 import "./LoginPage.css";
 import toast from 'react-hot-toast';
+import { saveToken } from "../utils/session";
 
 function LoginPage() {
   const [username, setUsername] = useState("");
@@ -24,7 +25,7 @@ function LoginPage() {
         if (response.ok) {
             const data = await response.json();
             toast.success("Login successful")
-                localStorage.setItem("token", data.token);
+                saveToken(data.token);
                 navigate("/workspace");
         } else  if (response.status === 401) {
             toast.error("Invalid username or password");

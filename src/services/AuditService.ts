@@ -1,3 +1,4 @@
+import { authFetch, readJson } from "../utils/session";
 import PageResponse from "../issueService";
 
 
@@ -28,11 +29,11 @@ export interface AuditLog {
 }
 
 export const getAuditLogs = async (): Promise<AuditLog[]> => {
-    const response = await fetch(`${import.meta.env.VITE_API_URL}/api/audit-logs`, {
+    const response = await authFetch(`${import.meta.env.VITE_API_URL}/api/audit-logs`, {
         headers: {
             Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
     });
-    return response.json();
+    return readJson(response);
 }
     

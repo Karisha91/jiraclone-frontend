@@ -11,6 +11,7 @@ import {
 import { DndContext, useDroppable, DragOverlay } from "@dnd-kit/core";
 import { SortableContext, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import toast from "react-hot-toast";
 
 function groupIssuesByStatus(issues: Issue[]): Record<Status, Issue[]> {
   const grouped: Record<Status, Issue[]> = {
@@ -121,8 +122,8 @@ function BoardPage() {
     setLoading(true);
     getIssuesByProjectIdForBoard(Number(id)).then((data) => {
       setIssues(data);
-      setLoading(false);
-    });
+    }).catch(() => toast.error("Could not load the board"))
+      .finally(() => setLoading(false));
   }, [id]);
 
   const grouped = groupIssuesByStatus(issues);

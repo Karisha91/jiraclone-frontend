@@ -7,6 +7,7 @@ import "./DashboardPage.css";
 import { Link } from 'react-router-dom';
 import { getAllProjectsByWorkspaceId } from '../services/WorkspaceService';
 import { useParams } from "react-router-dom";
+import toast from "react-hot-toast";
 
 function DashboardPage() {
 
@@ -23,10 +24,12 @@ function DashboardPage() {
     useEffect(() => {
         getAllProjectsByWorkspaceId(Number(workspaceId))
         .then(data => setProjects(data))
+        .catch(() => toast.error("Could not load the projects"))
     }, [])
     useEffect(() => {
          getAllIssuesByWorkspaceId(Number(workspaceId))
         .then(data => setIssues(data))
+        .catch(() => toast.error("Could not load the issues"))
     }, [])
 
 
@@ -42,11 +45,11 @@ function DashboardPage() {
             </div>
             <div className="stats-grid">
                 <div className="stat-card">
-                    <h3><Link to="/projects">Total Projects</Link></h3>
+                    <h3><Link to={`/workspace/${workspaceId}/projects`}>Total Projects</Link></h3>
                     <span>{projects.length}</span>
                 </div>
                 <div className="stat-card">
-                    <h3><Link to="/projects">Total Issues</Link></h3>
+                    <h3><Link to={`/workspace/${workspaceId}/projects`}>Total Issues</Link></h3>
                     <span>{issues.length}</span>
                 </div>
                 <div className="stat-card todo">

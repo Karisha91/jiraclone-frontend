@@ -9,7 +9,6 @@ function RegisterPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState("USER");
 
 
   const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -17,7 +16,7 @@ function RegisterPage() {
     const response = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/register`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password, email, role }),
+      body: JSON.stringify({ username, password, email }),
     });
     if (response.ok) {
       toast.success("Registration successfull")
@@ -25,7 +24,7 @@ function RegisterPage() {
     } else if (response.status === 400) {
       toast.error("Invalid registration data");
     } else if (response.status === 409) {
-      toast.error("Username or email already exists");
+      toast.error(await response.text());
     } else if (response.status === 429) {
       toast.error("Too many requests, please try again later");
     }
@@ -50,13 +49,6 @@ function RegisterPage() {
           </div>
           <div className="login-field">
             <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
-          </div>
-          <div className="login-field">
-            <select value={role} onChange={(e) => setRole(e.target.value)}>
-              <option value="USER">User</option>
-              <option value="ADMIN">Admin</option>
-              <option value="DEVELOPER">Developer</option>
-            </select>
           </div>
           <button type="submit">Register</button>
         </form>
