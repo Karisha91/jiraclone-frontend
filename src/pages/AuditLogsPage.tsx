@@ -1,4 +1,3 @@
-import Navbar from '../components/Navbar';
 import { useEffect, useState } from "react";
 import { type AuditLog, getAuditLogs } from '../services/AuditService';
 import './AuditLogsPage.css';
@@ -17,7 +16,6 @@ function AuditLogsPage() {
 
     return (
         <div className="audit-logs-container">
-            <Navbar />
             <div className="audit-logs-content">
                 <div className="audit-logs-header">
                     <h1>Audit Logs</h1>

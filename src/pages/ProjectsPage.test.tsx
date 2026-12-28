@@ -55,6 +55,7 @@ describe('ProjectsPage', () => {
         const user = userEvent.setup()
         await screen.findByText('FakeProject1')
         await user.click(screen.getAllByRole('button', { name: /delete/i })[0])
+        await user.click(screen.getByRole('button', { name: 'Delete project' }))
         expect(screen.queryByText('FakeProject1')).not.toBeInTheDocument()
     })
 })

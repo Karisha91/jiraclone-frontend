@@ -66,3 +66,8 @@
   font-weight: 500;
   margin: 0;
 }
+
+@media (max-width: 760px) {
+  .board-columns { overflow-x: auto; }
+  .board-column { flex: none; width: 82vw; }
+}

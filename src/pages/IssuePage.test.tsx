@@ -68,6 +68,7 @@ describe('IssuePage', () => {
         const user = userEvent.setup()
         await screen.findByText('Introduced testing for issue page')
         await user.click(screen.getAllByRole('button', {name: /delete/i})[0])
+        await user.click(screen.getByRole('button', { name: 'Delete comment' }))
         expect(screen.queryByText('Introduced testing for issue page')).not.toBeInTheDocument()
     })
     test('should edit form appear', async () => {

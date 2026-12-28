@@ -1,6 +1,5 @@
 
 import { useState, useEffect } from 'react';
-import Navbar from '../components/Navbar'
 import { getAllProjectsByWorkspaceId, type Project } from '../services/ProjectService';
 import { getAllIssuesByWorkspaceId, type Issue } from '../services/IssueService';
 import "./DashboardPage.css";
@@ -37,7 +36,6 @@ function DashboardPage() {
     
     return (
     <div className="dashboard-container">
-        <Navbar />
         <div className="dashboard-content">
             <div className="dashboard-header">
                 <h1>Dashboard</h1>

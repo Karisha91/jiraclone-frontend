@@ -12,6 +12,8 @@ export interface NavItem {
   current?: boolean;
   /** Unread count, on Notifications only. */
   unread?: number;
+  /** What onSelect opens: its id, and if it is open now. */
+  opens?: { id: string; open: boolean };
 }
 
 export interface SidebarProps {
@@ -23,7 +25,7 @@ export interface SidebarProps {
   account: NavItem[];
 }
 
-function Item({ icon, label, href, onSelect, current, unread = 0 }: NavItem) {
+function Item({ icon, label, href, onSelect, current, unread = 0, opens }: NavItem) {
   const inside = (
     <>
       <Icon name={icon} />
@@ -34,14 +36,14 @@ function Item({ icon, label, href, onSelect, current, unread = 0 }: NavItem) {
   return href ? (
     <Link className="jc-nav__item" to={href} aria-current={current ? 'page' : undefined}>{inside}</Link>
   ) : (
-    <button type="button" className="jc-nav__item" onClick={onSelect}>{inside}</button>
+    <button type="button" className="jc-nav__item" aria-expanded={opens?.open} aria-controls={opens?.id} onClick={onSelect}>{inside}</button>
   );
 }
 
 export function Sidebar({ title, homeHref, groups, account }: SidebarProps) {
   return (
     <aside className="jc-sidebar">
-      <Link className="jc-sidebar__home" to={homeHref}><Logo />{title}</Link>
+      <Link className="jc-sidebar__home" to={homeHref}><Logo /><span className="jc-nav__label">{title}</span></Link>
       {groups.map((group) => (
         <nav key={group.label} className="jc-nav" aria-label={group.label}>
           {group.showLabel && <span className="jc-nav__group" aria-hidden="true">{group.label}</span>}

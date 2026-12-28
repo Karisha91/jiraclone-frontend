@@ -297,3 +297,6 @@
     transform: translateY(2px); 
     
 }
+
+.add-comment input { min-width: 0; }
+.comment-content-wrapper { min-width: 0; }

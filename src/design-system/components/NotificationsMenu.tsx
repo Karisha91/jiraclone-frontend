@@ -4,8 +4,8 @@ import { EmptyState } from './EmptyState';
 export interface NotificationItem {
   id: number;
   message: string;
-  /** Ready to show: "5 minutes ago". */
-  time: string;
+  /** Ready to show: "5 minutes ago". Leave out if it is not known. */
+  time?: string;
   read: boolean;
 }
 
@@ -27,7 +27,7 @@ export function NotificationsMenu({ items, onOpen, onReadAll, onClose }: Notific
       {items.map((item) => (
         <button key={item.id} type="button" className={item.read ? 'jc-notes__item' : 'jc-notes__item is-unread'} onClick={() => onOpen(item)}>
           <span>{item.message}{!item.read && <span className="jc-sr"> (unread)</span>}</span>
-          <span className="jc-notes__time">{item.time}</span>
+          {item.time && <span className="jc-notes__time">{item.time}</span>}
         </button>
       ))}
     </section>

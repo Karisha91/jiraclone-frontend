@@ -6,10 +6,11 @@ import {
   getWorkspaces,
   type Workspace,
 } from "../services/WorkspaceService";
-import Navbar from "../components/Navbar";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import { errorMessage } from "../services/api";
+import { useConfirm } from "../hooks/useConfirm";
+import { forgetWorkspace } from "../utils/session";
 
 function WorkspacePage() {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
@@ -17,13 +18,13 @@ function WorkspacePage() {
   const [workspaceName, setWorkspaceName] = useState("");
   const [description, setDescription] = useState("");
 
+  const [ask, confirmDialog] = useConfirm();
+
   const handleDelete = async (workspaceId: number) => {
     try {
       await deleteWorkspace(workspaceId);
       setWorkspaces(workspaces.filter((space) => space.id !== workspaceId));
-      if (localStorage.getItem("workspaceId") === String(workspaceId)) {
-        localStorage.removeItem("workspaceId");
-      }
+      forgetWorkspace(workspaceId);
       toast.success("Workspace removed!");
     } catch (error: unknown) {
       toast.error(errorMessage(error));
@@ -57,7 +58,7 @@ function WorkspacePage() {
 
   return (
     <div>
-      <Navbar />
+      {confirmDialog}
       <div className="workspace-container">
         <div className="workspace-header">
           <h1>Workspace</h1>
@@ -72,17 +73,17 @@ function WorkspacePage() {
           {workspaces.map((workspace) => (
             <div key={workspace.id} className="workspace-card">
               <div className="workspace-card-header">
-                <Link
-                  to={`/workspace/${workspace.id}/projects`}
-                  onClick={() =>
-                    localStorage.setItem("workspaceId", String(workspace.id))
-                  }
-                >
+                <Link to={`/workspace/${workspace.id}/projects`}>
                   {workspace.name}
                 </Link>
                 <button
                   className="delete-btn"
-                  onClick={() => handleDelete(workspace.id)}
+                  onClick={() => ask({
+                    title: `Delete ${workspace.name}?`,
+                    text: "Its projects, issues and comments are deleted too. You cannot undo this.",
+                    confirmLabel: "Delete workspace",
+                    onConfirm: () => handleDelete(workspace.id),
+                  })}
                 >
                   Delete
                 </button>

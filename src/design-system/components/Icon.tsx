@@ -1,6 +1,6 @@
 import {
   IconBriefcase, IconChartBar, IconChevronDown, IconChevronRight, IconCrown, IconDots, IconFolder, IconHistory, IconInbox,
-  IconLayoutKanban, IconLogout, IconPencil, IconPlus, IconSearch, IconSettings, IconTrash, IconUsers, IconX,
+  IconLayoutKanban, IconLogout, IconPencil, IconPlus, IconSearch, IconSettings, IconTrash, IconUser, IconUsers, IconX,
 } from '@tabler/icons-react';
 
 /** The icons of the app. To use another one, add it here first. */
@@ -8,6 +8,7 @@ const ICONS = {
   'inbox': IconInbox,
   'layout-kanban': IconLayoutKanban,
   'folder': IconFolder,
+  'user': IconUser,
   'users': IconUsers,
   'settings': IconSettings,
   'logout': IconLogout,

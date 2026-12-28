@@ -53,6 +53,9 @@
   --space-10: 40px; /* Top of the dashboard and of an issue, empty states. */
   --space-11: 44px; /* Between sections of the dashboard. */
 
+  /* size */
+  --sidebar-width: 216px; /* The sidebar, and where the notifications menu starts. */
+
   /* radius */
   --radius-sm: 6px; /* The logo tile, a text input without a frame. */
   --radius-md: 8px; /* Buttons, sidebar items, fields. */

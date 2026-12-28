@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import LoginPage from "./pages/LoginPage";
 import DashboardPage from "./pages/DashboardPage";
+import AppFrame from "./components/AppFrame";
 import ProtectedRoute from "./components/ProtectedRoute";
 import ProjectsPage from "./pages/ProjectsPage";
 import IssuesPage from "./pages/IssuesPage";
@@ -20,6 +21,7 @@ import { Toaster } from 'react-hot-toast';
 import MembersPage from "./pages/MembersPage";
 import ProfilePage from "./pages/ProfilePage";
 import PaymentSuccessPage from "./pages/PaymentSuccessPage";
+import NotFoundPage from "./pages/NotFoundPage";
 import PaymentCancelPage from "./pages/PaymentCancelPage";
 import { useToken } from "./utils/session";
 import { getUserIdFromToken } from "./utils/auth";
@@ -30,7 +32,7 @@ const DesignSystemPage = import.meta.env.DEV ? lazy(() => import("./pages/Design
 function App() {
 
   // Renders again on login and logout, which starts and stops the notifications
-  useToken();
+  const token = useToken();
   const userId = getUserIdFromToken();
   const { notifications, markAsRead } = useNotifications(userId);
   return (
@@ -41,80 +43,28 @@ function App() {
     <Toaster position="top-right" />
       <Routes>
         {DesignSystemPage && <Route path="/design-system" element={<Suspense><DesignSystemPage /></Suspense>} />}
-        <Route path="/success" element={<PaymentSuccessPage />} />
-        <Route path="/cancel" element={<PaymentCancelPage />} />
-        <Route path="/workspace/:workspaceId/settings" element={
-          <ProtectedRoute>
-            <SettingsPage />
-          </ProtectedRoute>
-        } />
-        <Route path="/workspace" element={
-          <ProtectedRoute>
-            <Workspace />
-          </ProtectedRoute>
-        } />
-        <Route path="/workspace/:workspaceId/members" element={
-          <ProtectedRoute>
-            <MembersPage />
-          </ProtectedRoute>
-        }></Route>
-        <Route path = "/profile/:userId" element={
-          <ProtectedRoute>
-            <ProfilePage />
-          </ProtectedRoute>
-        }></Route>
-        <Route path="/reset-password" element={<ResetPassword />} />
-        <Route path="/forgot-password" element = {<ForgotPassword />} />
-        <Route path="/admin/audit-logs" element={
-          <ProtectedRoute>
-            <AuditLogsPage />
-          </ProtectedRoute>
-        } />
         <Route path="/" element={<Navigate to="/login" />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
-        <Route
-          path="/workspace/:workspaceId/dashboard"
-          element={
-            <ProtectedRoute>
-              <DashboardPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/workspace/:workspaceId/projects"
-          element={
-            <ProtectedRoute>
-              <ProjectsPage />
-            </ProtectedRoute>
-          }
-        />
-        
-            <Route path="/issues/:id" element={
-              <ProtectedRoute>
-                 <IssuePage />
-              </ProtectedRoute>
-             } 
-              
-              />
-          
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/success" element={<PaymentSuccessPage />} />
+        <Route path="/cancel" element={<PaymentCancelPage />} />
 
-        <Route
-          path="/workspace/:workspaceId/projects/:id/issues"
-          element={
-            <ProtectedRoute>
-              <IssuesPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/workspace/:workspaceId/projects/:id/board"
-          element={
-            <ProtectedRoute>
-              <BoardPage />
-            </ProtectedRoute>
-          }
-        />
+        <Route element={<ProtectedRoute><AppFrame /></ProtectedRoute>}>
+          <Route path="/workspace" element={<Workspace />} />
+          <Route path="/workspace/:workspaceId/dashboard" element={<DashboardPage />} />
+          <Route path="/workspace/:workspaceId/projects" element={<ProjectsPage />} />
+          <Route path="/workspace/:workspaceId/projects/:id/issues" element={<IssuesPage />} />
+          <Route path="/workspace/:workspaceId/projects/:id/board" element={<BoardPage />} />
+          <Route path="/workspace/:workspaceId/members" element={<MembersPage />} />
+          <Route path="/workspace/:workspaceId/settings" element={<SettingsPage />} />
+          <Route path="/issues/:id" element={<IssuePage />} />
+          <Route path="/profile/:userId" element={<ProfilePage />} />
+          <Route path="/admin/audit-logs" element={<AuditLogsPage />} />
+          {token && <Route path="*" element={<NotFoundPage />} />}
+        </Route>
+        {!token && <Route path="*" element={<NotFoundPage />} />}
       </Routes>
     </BrowserRouter>
     </NotificationContext.Provider>

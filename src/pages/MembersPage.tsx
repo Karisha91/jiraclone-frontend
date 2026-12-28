@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import Navbar from "../components/Navbar";
 import MembersTable from "./MembersTable";
 import {
   type MemberSummary,
@@ -12,6 +11,7 @@ import "./MembersPage.css";
 import AddMemberForm from "./AddMemberForm";
 import toast from 'react-hot-toast';
 import { errorMessage } from "../services/api";
+import { useConfirm } from "../hooks/useConfirm";
 
 function MembersPage() {
   const [members, setMembers] = useState<MemberSummary[]>([]);
@@ -19,6 +19,8 @@ function MembersPage() {
   const { workspaceId } = useParams<{ workspaceId: string }>();
 
 
+
+  const [ask, confirmDialog] = useConfirm();
 
   const handleRemoveMember = async (username: string) => {
     try {
@@ -56,14 +58,19 @@ function MembersPage() {
 
   return (
     <div className="members-page-container">
-      <Navbar />
+      {confirmDialog}
       <div className="members-page-header">
         <h1>Members</h1>
       </div>
       {loading && <p className="members-page-empty">Loading...</p>}
       <div className="members-page-section">
         <h2>Members</h2>
-        <MembersTable onRemove={handleRemoveMember} members={members} />
+        <MembersTable onRemove={(username) => ask({
+          title: `Remove ${username}?`,
+          text: "They can no longer open this workspace.",
+          confirmLabel: "Remove member",
+          onConfirm: () => handleRemoveMember(username),
+        })} members={members} />
       </div>
       <AddMemberForm addMember={handleAddMember} />
     </div>

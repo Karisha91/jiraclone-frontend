@@ -9,7 +9,6 @@ import {
 } from "../services/AccountService";
 import { useState, useEffect } from "react";
 import toast from "react-hot-toast";
-import Navbar from "../components/Navbar";
 import "./ProfilePage.css";
 
 function ProfilePage() {
@@ -77,7 +76,6 @@ function ProfilePage() {
 
   return (
     <div className="profile-container">
-      <Navbar />
       <div className="profile-content">
         <div className="profile-card">
           <div className="profile-card-body">

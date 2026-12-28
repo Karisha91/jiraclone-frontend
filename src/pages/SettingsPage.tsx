@@ -3,7 +3,6 @@ import { useParams } from "react-router-dom";
 import "./SettingsPage.css";
 import { Link } from "react-router-dom";
 import { getUserIdFromToken } from "../utils/auth";
-import Navbar from "../components/Navbar";
 import { createCheckoutSession } from "../services/CheckoutService";
 import { getMyAccount } from "../services/AccountService";
 import toast from "react-hot-toast";
@@ -33,7 +32,6 @@ function SettingsPage() {
 
   return (
     <div className="settings-page-container">
-      <Navbar />
       <div className="settings-page-content">
         <div className="settings-page-header">
           <h1>Settings</h1>

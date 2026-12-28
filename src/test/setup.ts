@@ -7,3 +7,11 @@ afterEach(() => {
     localStorage.clear()
 })
 afterAll(() => server.close())
+
+// jsdom has the dialog element, but not its functions
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+    this.open = true
+}
+HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+    this.open = false
+}

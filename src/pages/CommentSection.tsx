@@ -10,6 +10,7 @@ import "./IssuePage.css";
 import AddCommentForm from "./AddCommentForm";
 import toast from 'react-hot-toast';
 import { errorMessage } from "../services/api";
+import { useConfirm } from "../hooks/useConfirm";
 
 function CommentSection({
   issueId,
@@ -47,6 +48,8 @@ const handleAddComment = async (content: string): Promise<boolean> => {
     }
   };
 
+ const [ask, confirmDialog] = useConfirm();
+
  const deleteCom = async (commentId: number) => {
     try {
       await deleteComment(commentId);
@@ -79,6 +82,7 @@ useEffect(() => {
 
     return (
         <div className="comments-section">
+          {confirmDialog}
           <h3>Comments</h3>
           
           {comments.content.map((comment) => (
@@ -101,7 +105,12 @@ useEffect(() => {
               </div>
               <button
                 className="comment-delete-btn"
-                onClick={() => deleteCom(comment.id)}
+                onClick={() => ask({
+                  title: `Delete the comment by ${comment.author ?? "a deleted user"}?`,
+                  text: "You cannot undo this.",
+                  confirmLabel: "Delete comment",
+                  onConfirm: () => deleteCom(comment.id),
+                })}
               >
                 Delete
               </button>

@@ -366,3 +366,7 @@
     flex-shrink: 0;
     transform: translateY(2px); 
 }
+
+@media (max-width: 760px) {
+  .issues-item, .issue-meta { flex-wrap: wrap; }
+}

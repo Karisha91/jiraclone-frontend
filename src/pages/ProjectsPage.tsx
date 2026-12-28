@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Link } from "react-router-dom";
-import Navbar from "../components/Navbar";
 import "./Projects.css";
 import {
   deleteProject,
@@ -9,6 +8,7 @@ import {
   getAllProjectsByWorkspaceId,
   type Project,
 } from "../services/ProjectService";
+import { useConfirm } from "../hooks/useConfirm";
 import { errorMessage } from "../services/api";
 import toast from "react-hot-toast";
 
@@ -18,6 +18,8 @@ function ProjectsPage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const { workspaceId } = useParams<{ workspaceId: string }>();
+
+  const [ask, confirmDialog] = useConfirm();
 
   const handleDelete = async (id: number) => {
     try {
@@ -63,7 +65,7 @@ function ProjectsPage() {
 
   return (
     <div>
-      <Navbar />
+      {confirmDialog}
       <div className="projects-container">
         <div className="projects-header">
           <h1>Projects</h1>
@@ -84,7 +86,12 @@ function ProjectsPage() {
                 </Link>
                 <button
                   className="delete-btn"
-                  onClick={() => handleDelete(project.id)}
+                  onClick={() => ask({
+                    title: `Delete ${project.projectName}?`,
+                    text: "Its issues and their comments are deleted too. You cannot undo this.",
+                    confirmLabel: "Delete project",
+                    onConfirm: () => handleDelete(project.id),
+                  })}
                 >
                   Delete
                 </button>

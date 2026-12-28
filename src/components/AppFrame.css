@@ -1,0 +1,6 @@
+/* The notifications float beside the sidebar. On a phone they hang under the bar at the top. */
+.frame__menu { position: fixed; z-index: 2; top: var(--space-10); left: calc(var(--sidebar-width) + var(--space-2)); border-radius: var(--radius-xl); }
+@media (max-width: 760px) {
+  .frame__menu { top: calc(var(--space-11) + var(--space-2)); left: var(--space-2); right: var(--space-2); }
+  .frame__menu .jc-notes { width: 100%; }
+}

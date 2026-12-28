@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import Navbar from "../components/Navbar";
 import "./BoardPage.css";
 import {
   getIssuesByProjectIdForBoard,
@@ -130,7 +129,6 @@ function BoardPage() {
 
   return (
     <div>
-      <Navbar />
       <div className="board-container">
         <div className="board-header">
           <h1>Board</h1>

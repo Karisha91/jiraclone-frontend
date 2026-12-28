@@ -15,8 +15,7 @@
     border-bottom: 1px solid #2e3d4f;
 }
 
-.members-table th:nth-child(1) { width: 60px; }
-.members-table th:nth-child(2) { width: 200px; }
+.members-table th:nth-child(1) { width: 76px; }
 .members-table th:nth-child(3) { width: 100px; text-align: right; }
 
 .members-table td:nth-child(2) {

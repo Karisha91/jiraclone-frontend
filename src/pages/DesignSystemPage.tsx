@@ -19,7 +19,7 @@ const ISSUES: Issue[] = [
 const PEOPLE = [{ id: 1, username: "Ivan" }, { id: 2, username: "Marko" }, { id: 3, username: "Ana" }];
 const HERE = "/design-system";
 const ICONS: DS.IconName[] = [
-  "inbox", "layout-kanban", "folder", "users", "settings", "logout", "plus", "trash", "search", "history", "chart-bar",
+  "inbox", "layout-kanban", "folder", "user", "users", "settings", "logout", "plus", "trash", "search", "history", "chart-bar",
   "chevron-right", "chevron-down", "x", "pencil", "crown", "dots", "briefcase",
 ];
 

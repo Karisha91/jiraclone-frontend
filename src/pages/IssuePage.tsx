@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import Navbar from "../components/Navbar";
 import {
   getIssueById,
   updateIssue,
@@ -13,19 +12,31 @@ import { useNavigate } from "react-router-dom";
 import CommentSection from "./CommentSection";
 import toast from 'react-hot-toast';
 import { errorMessage } from "../services/api";
+import { useShowProject } from "../components/AppFrame";
+import { saveWorkspaceId } from "../utils/session";
 
 function IssuePage() {
   const [issue, setIssue] = useState<Issue | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const showProject = useShowProject();
   
 
   useEffect(() => {
+    let outdated = false;
     getIssueById(Number(id))
-      .then((data) => setIssue(data))
-      .catch((error) => toast.error(errorMessage(error)));
-  }, [id]);
+      .then((data) => {
+        if (outdated) return;
+        setIssue(data);
+        saveWorkspaceId(data.workspaceId);
+        showProject?.({ path: `/issues/${id}`, projectId: data.projectId });
+      })
+      .catch((error) => !outdated && toast.error(errorMessage(error)));
+    return () => {
+      outdated = true;
+    };
+  }, [id, showProject]);
 
   
 
@@ -51,7 +62,6 @@ function IssuePage() {
 
   return (
     <div>
-      <Navbar />
       <div className="issue-container">
         <div className="issue-header">
           <h1>Issue Details</h1>

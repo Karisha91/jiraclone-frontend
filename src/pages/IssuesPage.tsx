@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
 import { Link } from "react-router-dom";
-import Navbar from "../components/Navbar";
 import "./IssuesPage.css";
 import {
   deleteIssue,
@@ -13,6 +12,7 @@ import {
   type Priority,
   assignDeveloperToIssue,
 } from "../services/IssueService";
+import { useConfirm } from "../hooks/useConfirm";
 import { errorMessage } from "../services/api";
 import { getWorkspace, type OwnerSummary } from "../services/WorkspaceService";
 import toast from "react-hot-toast";
@@ -53,6 +53,8 @@ function IssuesPage() {
   const handleToggleMyIssues = () => {
     changeFilters(() => setShowMyIssues((prev) => !prev));
   };
+
+  const [ask, confirmDialog] = useConfirm();
 
   const handleDeleteIssue = async (issueId: number) => {
     try {
@@ -140,7 +142,7 @@ function IssuesPage() {
 
   return (
     <div>
-      <Navbar />
+      {confirmDialog}
       <div className="issues-container">
         <div className="issues-header">
           <h1>Issues</h1>
@@ -296,7 +298,12 @@ function IssuesPage() {
               </div>
               <button
                 className="delete-btn"
-                onClick={() => handleDeleteIssue(issue.id)}
+                onClick={() => ask({
+                  title: `Delete ${issue.title}?`,
+                  text: "Its comments are deleted too. You cannot undo this.",
+                  confirmLabel: "Delete issue",
+                  onConfirm: () => handleDeleteIssue(issue.id),
+                })}
               >
                 Delete
               </button>

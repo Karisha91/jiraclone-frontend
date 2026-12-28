@@ -116,6 +116,7 @@ describe('IssuesPage', () => {
         const user = userEvent.setup()
         await screen.findByText('FakeTitle')
         await user.click(screen.getAllByRole('button', { name: /delete/i })[0])
+        await user.click(screen.getByRole('button', { name: 'Delete issue' }))
         expect(screen.queryByText('FakeTitle')).not.toBeInTheDocument()
     })
 })

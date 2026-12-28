@@ -57,6 +57,7 @@ test("deleting a workspace without permission shows the reason", async () => {
   server.use(http.delete("*/api/workspace/:id", () => HttpResponse.text(reason, { status: 403 })));
   render(<MemoryRouter><WorkspacePage /></MemoryRouter>);
   await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
+  await userEvent.click(screen.getByRole("button", { name: "Delete workspace" }));
   await waitFor(() => expect(toast.error).toHaveBeenCalledWith(reason));
   expect(screen.getByText("FakeWorkspace1")).toBeInTheDocument();
 });
