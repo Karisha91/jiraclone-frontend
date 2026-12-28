@@ -1,9 +1,4 @@
-export const createCheckoutSession = async (): Promise<string> => {
-    const response = await fetch(`${import.meta.env.VITE_API_URL}/api/checkout`, {
-        method: "POST",
-        headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-    });
-    return response.text();
-}
+import { api } from "./api";
+
+/** Resolves with the address of the payment page. */
+export const createCheckoutSession = () => api<string>("/api/checkout", { method: "POST" });

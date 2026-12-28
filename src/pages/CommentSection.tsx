@@ -1,157 +1,102 @@
-import { useEffect, useState } from "react";
-import {
-  getCommentsByIssueId,
-  deleteComment,
-  Comment,
-  PageResponse,
-} from "../services/IssueService";
-import "./IssuePage.css";
-import AddCommentForm from "./AddCommentForm";
-import toast from 'react-hot-toast';
+import { useCallback, useState } from "react";
+import toast from "react-hot-toast";
+import { Button, Comment, CommentForm, EmptyState, LoadingRows } from "../design-system/components";
+import { useConfirm } from "../hooks/useConfirm";
+import { useLoad } from "../hooks/useLoad";
+import { errorMessage } from "../services/api";
+import { addComment, deleteComment, getCommentsByIssueId } from "../services/IssueService";
+import { getUsernameFromToken, getUserRoleFromToken } from "../utils/auth";
+import { formatTime } from "../utils/time";
 
-function CommentSection({
-  issueId,
-}: {
-issueId: number;
-}) {
+const STEP = 5;
 
+function CommentSection({ issueId }: { issueId: number }) {
+  const { data, error, retry, setData } = useLoad(useCallback(() => getCommentsByIssueId(issueId, 0, STEP), [issueId]));
+  const [ask, confirmDialog] = useConfirm();
+  const [busy, setBusy] = useState(false);
+  const username = getUsernameFromToken();
+  const isAdmin = getUserRoleFromToken() === "ADMIN";
 
-const [currentPage, setCurrentPage] = useState(0);
-const [comments, setComments] = useState<PageResponse<Comment>>({
-    content: [],
-    totalPages: 0,
-    totalElements: 0,
-    pageNumber: 0,
-    last: false,
-    first: true,
-  });
-  const defaultAvatarUrl =
-    "https://wp.cskejsaren.se/wp-content/uploads/2026/05/CS2-Default-Knife.webp";
-
-
-
-const addComment = async (comment: string):  Promise<boolean>  => {
+  const post = async (text: string) => {
     try {
-      const response = await fetch(
-        `${import.meta.env.VITE_API_URL}/api/comments`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            content: comment,
-            issueId: issueId
-          }),
-        },
-      );
-      if (!response.ok) {
-        if (response.status === 403) {
-          toast.error("You are not authorized to create a comment");
-        } else if (response.status === 400) {
-          toast.error("Invalid comment data");
-        }
-        else {
-          toast.error("Something went wrong, please try again");
-        }
-        return false;
-      }
-      const data = await response.json();
-      toast.success("Comment added!")
-      setComments({
-        ...comments,
-        content: [...comments.content, data],
-        totalElements: comments.totalElements + 1,
-      });
-      return true;
+      const added = await addComment(issueId, text);
+      setData((current) => ({ ...current, content: [...current.content, added], totalElements: current.totalElements + 1 }));
     } catch (error: unknown) {
-      toast.error(`Error creating comment: ${error}`);
-      return false;
+      toast.error(errorMessage(error));
+      throw error; // CommentForm then keeps the text
     }
   };
 
-
-
-
-
- const deleteCom = async (commentId: number) => {
+  const remove = async (commentId: number) => {
     try {
-      const response = await deleteComment(commentId);
-      if (!response.ok) {
-        if (response.status === 403) {
-          toast.error("You are not authorized to delete this comment");
-        } else {
-          toast.error("Something went wrong, please try again");
-        }
-        return;
-      }
-      toast.success("Comment removed!")
-      setComments({
-        ...comments,
-        content: comments.content.filter(
-          (comment: Comment) => comment.id !== commentId,
-        ),
-        totalElements: comments.totalElements - 1,
-      });
+      await deleteComment(commentId);
+      toast.success("Comment deleted");
+      setData((current) => ({
+        ...current,
+        content: current.content.filter((comment) => comment.id !== commentId),
+        totalElements: current.totalElements - 1,
+      }));
     } catch (error: unknown) {
-      toast.error(`Error deleting comment: ${error}`);
+      toast.error(errorMessage(error));
     }
   };
 
+  // Asks again from the first one. The next page of 5 would skip or repeat a comment after one was deleted or added here.
+  const showMore = async (shown: number) => {
+    setBusy(true);
+    try {
+      const more = await getCommentsByIssueId(issueId, 0, shown + STEP);
+      setData((current) => {
+        const added = current.content.filter((comment) => !more.content.some(({ id }) => id === comment.id));
+        return { ...more, content: [...more.content, ...added].sort((a, b) => a.id - b.id) };
+      });
+    } catch (error: unknown) {
+      toast.error(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  };
 
-useEffect(() => {
-    getCommentsByIssueId(Number(issueId), currentPage).then((data) =>
-      setComments({
-        ...data,
-        content: [...comments.content, ...data.content],
-      }),
-    );
-  }, [issueId, currentPage]);
-
-
-
-    return (
-        <div className="comments-section">
-          <h3>Comments</h3>
-          
-          {comments.content.map((comment) => (
-            <div key={comment.id} className="comment-item">
-              <div className="comment-left">
-                <img
-                  src={comment.authorAvatarUrl || defaultAvatarUrl}
-                  alt={comment.author || "Comment author"}
-                  className="comment-assignee-avatar"
-                />
-              </div>
-              <div className="comment-content-wrapper">
-                <p className="comment-author">{comment.author}</p>
-                <p className="comment-content">{comment.content}</p>
-                <p className="comment-date">
-                  {new Date(comment.createdAt).toLocaleString("sr-RS", {
-                    timeZone: "Europe/Belgrade",
-                  })}
-                </p>
-              </div>
-              <button
-                className="comment-delete-btn"
-                onClick={() => deleteCom(comment.id)}
-              >
-                Delete
-              </button>
-            </div>
-          ))}
-          <div className="pagination">
-            <button
-              onClick={() => setCurrentPage((prev) => prev + 1)}
-              disabled={comments.last}
+  return (
+    <section className="jc-issue__comments" aria-label="Comments">
+      {confirmDialog}
+      <h3>Comments</h3>
+      {data ? (
+        <>
+          {data.totalElements === 0 && <EmptyState text="No comments yet" />}
+          {data.content.map((comment) => (
+            <Comment
+              key={comment.id}
+              author={comment.author ?? "Deleted user"}
+              avatarUrl={comment.authorAvatarUrl}
+              time={formatTime(comment.createdAt)}
+              onDelete={
+                isAdmin || comment.author === username
+                  ? () =>
+                      ask({
+                        title: `Delete the comment by ${comment.author ?? "a deleted user"}?`,
+                        text: "You cannot undo this.",
+                        confirmLabel: "Delete comment",
+                        onConfirm: () => remove(comment.id),
+                      })
+                  : undefined
+              }
             >
-              Show more...
-            </button>
-          </div>
-          <AddCommentForm addComment={addComment} />
-        </div>
-    )
+              {comment.content}
+            </Comment>
+          ))}
+          {data.content.length < data.totalElements && (
+            <div><Button variant="quiet" disabled={busy} onClick={() => showMore(data.content.length)}>Show more</Button></div>
+          )}
+          <CommentForm onPost={post} />
+        </>
+      ) : error ? (
+        <EmptyState text="Could not load the comments" action={<Button onClick={retry}>Try again</Button>} />
+      ) : (
+        <LoadingRows rows={2} shape="card" />
+      )}
+    </section>
+  );
 }
 
 export default CommentSection;

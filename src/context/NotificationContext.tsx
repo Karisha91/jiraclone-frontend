@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import { Notification } from "../hooks/useNotifications";
+import type { Notification } from "../services/notificationService";
 
 interface NotificationContextType {
   notifications: Notification[];

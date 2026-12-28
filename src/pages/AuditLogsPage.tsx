@@ -1,58 +1,83 @@
-import Navbar from '../components/Navbar';
-import { useEffect, useState } from "react";
-import { AuditLog, getAuditLogs } from '../services/AuditService';
-import './AuditLogsPage.css';
-import toast from 'react-hot-toast';
+import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { AuditLogTable, Button, EmptyState, FilterTab, LoadingRows, PageHeader, Pagination, SearchField } from "../design-system/components";
+import { useLoad } from "../hooks/useLoad";
+import { ApiError } from "../services/api";
+import { getAuditLogs, type AuditFilters, type AuditType } from "../services/AuditService";
+import { formatTime } from "../utils/time";
+
+const PAGE_SIZE = 20;
+const TYPING_PAUSE = 300;
+const TABS: { label: string; type?: AuditType }[] = [
+  { label: "All" },
+  { label: "Projects", type: "PROJECT" },
+  { label: "Issues", type: "ISSUE" },
+  { label: "Comments", type: "COMMENT" },
+  { label: "Roles", type: "ROLE" },
+];
 
 function AuditLogsPage() {
+  // Like the filters of the issues, they are in the address, so they survive a reload
+  const [params, setParams] = useSearchParams();
+  const type = TABS.find((tab) => tab.type === params.get("type"))?.type;
+  const search = params.get("search") ?? "";
+  const page = Math.max(0, Math.floor(Number(params.get("page")) || 1) - 1);
+  const [text, setText] = useState(search);
 
-    const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+  const { data, error, retry } = useLoad(useCallback(() => getAuditLogs(page, PAGE_SIZE, { type, search }), [page, type, search]));
 
-    useEffect(() => {
-        getAuditLogs()
-            .then(data => setAuditLogs(data))
-            .catch(() => toast.error("Failed to load audit logs"));
-    }, []);
+  /** Any other filter starts again at the first page. */
+  const change = (changes: AuditFilters & { page?: number }) => {
+    const to = { type, search, page: 0, ...changes };
+    const next = new URLSearchParams();
+    if (to.type) next.set("type", to.type);
+    if (to.search) next.set("search", to.search);
+    if (to.page) next.set("page", String(to.page + 1));
+    setParams(next, { replace: true });
+  };
 
-    return (
-        <div className="audit-logs-container">
-            <Navbar />
-            <div className="audit-logs-content">
-                <div className="audit-logs-header">
-                    <h1>Audit Logs</h1>
-                </div>
+  // Asks the API after a pause, not at every key
+  useEffect(() => {
+    if (text.trim() === search) return;
+    const timer = setTimeout(() => change({ search: text.trim() }), TYPING_PAUSE);
+    return () => clearTimeout(timer);
+  });
 
-                {auditLogs.length === 0 ? (
-                    <p className="audit-logs-empty">No audit logs available.</p>
-                ) : (
-                    <table className="audit-logs-table">
-                        <thead>
-                            <tr>
-                                <th>Username</th>
-                                <th>Action</th>
-                                <th>Occurred At</th>
-                                <th>Entity Type</th>
-                                <th>Entity ID</th>
-                                <th>Entity Name</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {auditLogs.map((log) => (
-                                <tr key={log.id}>
-                                    <td className="audit-username">{log.username}</td>
-                                    <td><span className="audit-action-badge">{log.action}</span></td>
-                                    <td className="audit-time">{new Date(log.occurredAt).toLocaleString()}</td>
-                                    <td className="audit-entity-type">{log.entityType}</td>
-                                    <td>{log.entityId}</td>
-                                    <td>{log.entityName}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                )}
-            </div>
-        </div>
-    );
+  // The address has a page that does not exist
+  const lastPage = data ? Math.max(0, data.totalPages - 1) : page;
+  useEffect(() => {
+    if (page > lastPage) change({ page: lastPage });
+  });
+
+  const header = <PageHeader title="Admin panel" note="Audit logs" />;
+  if (error instanceof ApiError && error.status === 403) {
+    return <>{header}<EmptyState text="Only admins can open this page" /></>;
+  }
+  return (
+    <>
+      {header}
+      <div className="jc-toolbar">
+        {TABS.map((tab) => (
+          <FilterTab key={tab.label} selected={tab.type === type} onSelect={() => change({ type: tab.type })}>{tab.label}</FilterTab>
+        ))}
+        <span className="jc-toolbar__search"><SearchField label="Search the audit logs" value={text} onChange={setText} /></span>
+      </div>
+      <div className="jc-list">
+        {data ? (
+          data.content.length === 0 && !type && !search ? (
+            <EmptyState text="No log entries yet" />
+          ) : (
+            <AuditLogTable entries={data.content.map((log) => ({ ...log, time: formatTime(log.occurredAt) }))} />
+          )
+        ) : error ? (
+          <EmptyState text="Could not load the audit logs" action={<Button onClick={retry}>Try again</Button>} />
+        ) : (
+          <LoadingRows rows={5} />
+        )}
+        {data && <Pagination page={page} totalPages={data.totalPages} onPage={(next) => change({ page: next })} />}
+      </div>
+    </>
+  );
 }
 
 export default AuditLogsPage;

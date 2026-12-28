@@ -1,148 +1,90 @@
-import React, { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
-import { Link } from "react-router-dom";
-import Navbar from "../components/Navbar";
-import "./Projects.css";
-import {
-  deleteProject,
-  createProject,
-  Project,
-} from "../services/ProjectService";
-import { getAllProjectsByWorkspaceId } from "../services/WorkspaceService";
+import { useCallback, useState } from "react";
+import { useLocation, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
+import { Button, CreateForm, EmptyState, LoadingRows, PageHeader, ProjectCard, type NewItem } from "../design-system/components";
+import { useFrame } from "../components/frame";
+import WorkspaceError from "../components/WorkspaceError";
+import { useConfirm } from "../hooks/useConfirm";
+import { useLoad } from "../hooks/useLoad";
+import { errorMessage } from "../services/api";
+import { createProject, deleteProject, getAllProjectsByWorkspaceId, type Project } from "../services/ProjectService";
+
+const newestTitles = (project: Project) => [...project.issues].sort((a, b) => b.id - a.id).map((issue) => issue.title);
 
 function ProjectsPage() {
-  const [projectName, setProjectName] = useState("");
-  const [description, setDescription] = useState("");
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [loading, setLoading] = useState(false);
-  const { workspaceId } = useParams<{ workspaceId: string }>();
+  const workspaceId = Number(useParams<{ workspaceId: string }>().workspaceId);
+  const { isManager } = useFrame();
+  const { data: projects, error, retry, setData } = useLoad(useCallback(() => getAllProjectsByWorkspaceId(workspaceId), [workspaceId]));
+  const [ask, confirmDialog] = useConfirm();
+  // New project on the dashboard opens this page with the form
+  const [adding, setAdding] = useState(useLocation().state?.newProject === true);
+  const [busy, setBusy] = useState(false);
 
-  const handleDelete = async (id: number) => {
+  const create = async ({ name, description }: NewItem) => {
+    setBusy(true);
     try {
-      const response = await deleteProject(id);
-      if (!response.ok) {
-        if (response.status === 403) {
-          toast.error("You are not authorized to delete this project");
-        } else if (response.status === 404) {
-          toast.error("Project not found");
-        } else {
-          toast.error("Something went wrong, please try again");
-        }
-        return;
-      }
-      setProjects((prev) => prev.filter((project) => project.id !== id));
-      toast.success("Project deleted!");
+      const created = await createProject(name, description, workspaceId);
+      setData((list) => [...list, created]);
+      setAdding(false);
+      toast.success("Project created");
     } catch (error: unknown) {
-      toast.error(`Error deleting project: ${error}`);
+      toast.error(errorMessage(error));
+    } finally {
+      setBusy(false);
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!projectName || !description) {
-      toast.error("Project name and description are required");
-      return;
-    }
-    if (workspaceId) {
-      try {
-        const response = await createProject(
-          projectName,
-          description,
-          Number(workspaceId),
-        );
-
-        if (!response.ok) {
-          if (response.status === 403) {
-            toast.error("You are not authorized to create a project");
-          } else if (response.status === 400) {
-            toast.error("Invalid project data");
-          } else {
-            toast.error("Something went wrong, please try again");
-          }
-          return;
-        }
-
-        const data = await response.json();
-        setProjects([...projects, data]);
-        toast.success("Project created!");
-        setProjectName("");
-        setDescription("");
-      } catch (error: unknown) {
-        toast.error(`Error creating project: ${error}`);
-      }
+  const remove = async (id: number) => {
+    try {
+      await deleteProject(id);
+      setData((list) => list.filter((project) => project.id !== id));
+      toast.success("Project deleted");
+    } catch (error: unknown) {
+      toast.error(errorMessage(error));
     }
   };
 
-  useEffect(() => {
-    if (workspaceId) {
-      setLoading(true);
-      getAllProjectsByWorkspaceId(Number(workspaceId)).then((data) => {
-        setProjects(data);
-        setLoading(false);
-      });
-    }
-  }, [workspaceId]);
-
+  const showForm = adding && isManager;
   return (
-    <div>
-      <Navbar />
-      <div className="projects-container">
-        <div className="projects-header">
-          <h1>Projects</h1>
-          <p>Manage your projects</p>
-        </div>
-
-        {loading && <p className="projects-empty">Loading projects...</p>}
-        {!loading && projects.length === 0 && (
-          <p className="projects-empty">No projects found. Add one below.</p>
-        )}
-
-        <div className="projects-grid">
-          {projects.map((project) => (
-            <div key={project.id} className="project-card">
-              <div className="project-card-header">
-                <Link to={`/workspace/${workspaceId}/projects/${project.id}/issues`}>
-                  {project.projectName}
-                </Link>
-                <button
-                  className="delete-btn"
-                  onClick={() => handleDelete(project.id)}
-                >
-                  Delete
-                </button>
-              </div>
-              <div className="project-issues">
-                {project.issues.map((issue) => (
-                  <div key={issue.id} className="list-issues">
-                    {issue.title}
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="add-project-form">
-          <h3>New Project</h3>
-          <form onSubmit={handleSubmit}>
-            <input
-              type="text"
-              placeholder="Project name"
-              value={projectName}
-              onChange={(e) => setProjectName(e.target.value)}
-            />
-            <input
-              type="text"
-              placeholder="Description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-            <button type="submit">Add Project</button>
-          </form>
-        </div>
-      </div>
-    </div>
+    <>
+      {confirmDialog}
+      <PageHeader
+        title="Projects"
+        actions={isManager && projects && <Button variant="primary" icon="plus" onClick={() => setAdding(true)}>New project</Button>}
+      />
+      {projects ? (
+        projects.length === 0 && !showForm ? (
+          <EmptyState text="No projects yet" />
+        ) : (
+          <div className="jc-projects">
+            {showForm && <CreateForm what="project" minName={3} maxDescription={500} busy={busy} onCreate={create} onCancel={() => setAdding(false)} />}
+            {[...projects].sort((a, b) => a.id - b.id).map((project) => (
+              <ProjectCard
+                key={project.id}
+                name={project.projectName}
+                href={`/workspace/${workspaceId}/projects/${project.id}/issues`}
+                issues={newestTitles(project)}
+                onDelete={
+                  isManager
+                    ? () =>
+                        ask({
+                          title: `Delete ${project.projectName}?`,
+                          text: "Its issues and their comments are deleted too. You cannot undo this.",
+                          confirmLabel: "Delete project",
+                          onConfirm: () => remove(project.id),
+                        })
+                    : undefined
+                }
+              />
+            ))}
+          </div>
+        )
+      ) : error ? (
+        <WorkspaceError error={error} what="the projects" onRetry={retry} />
+      ) : (
+        <div className="jc-projects"><LoadingRows rows={2} shape="card" /></div>
+      )}
+    </>
   );
 }
 

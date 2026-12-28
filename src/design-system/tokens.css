@@ -1,0 +1,69 @@
+/* The tokens of the Jira clone design system. Change a value here and it changes everywhere. */
+@font-face { font-family: "Inter Variable"; src: url("./fonts/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215; }
+@font-face { font-family: "Inter Variable"; src: url("./fonts/inter-latin-ext-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+100-130, U+132-151, U+154-2BA, U+1E00-1E9F, U+1EF2-1EFF; }
+
+:root {
+  color-scheme: dark;
+  --font-sans: "Inter Variable", Inter, system-ui, sans-serif;
+
+  /* color */
+  --shell: #0a0a0b; /* Behind everything: the sidebar and the edge around the panel. Login page background. */
+  --panel: #111112; /* The main panel that holds a page. Inside of a text field. */
+  --raised: #18181a; /* Cards, comments, forms, menus and dialogs, on panel. */
+  --row-hover: #161618; /* Hover on a table row, list row or sidebar item. Column under a dragged card. */
+  --selected: #1e1e21; /* The current page in the sidebar. */
+  --control: #242427; /* Secondary button, selected tab, hover on quiet buttons. */
+  --control-hover: #2c2c30; /* Hover on control. */
+  --line: #202023; /* Hairlines on panel and shell: header, table and list rows. Only separates. */
+  --line-strong: #252528; /* Edge of a card on panel. */
+  --line-hover: #3a3a3f; /* Edge of a hovered card, an open form, a menu. Empty part of a progress bar. */
+  --field-edge: #696970; /* Edge of a text field on panel. 3:1, because the edge is what shows where to type. */
+  --text: #ededef; /* Main text on every dark surface. Also the fill of the primary button. */
+  --text-hover: #ffffff; /* Hover on the primary button. */
+  --reading: #d4d4d8; /* Long text: issue descriptions and comments. */
+  --quiet: #a3a3a9; /* Secondary text and icons, on every dark surface. */
+  --muted: #94949b; /* Issue keys, times and labels, on shell, panel, raised and row-hover. */
+  --faint: #8d8d94; /* Placeholders, counts and empty text, on shell, panel, raised and row-hover. */
+  --on-color: #0b0b0c; /* Text on text, brand and the avatar colours. */
+  --brand: #e94560; /* The logo, unread, critical priority, deleted, and the button that confirms a delete. The red the app already had. */
+  --brand-hover: #f05c74; /* Hover on the delete button. */
+  --error-text: #f28092; /* Error sentences under a field, on panel and raised. */
+  --status-todo: #9a9aa1; /* To do. */
+  --status-progress: #5b8def; /* In progress. Also a changed item in the audit log. */
+  --status-review: #d07a2d; /* In review. */
+  --status-done: #2fa58a; /* Done. Also progress bars and a created item in the audit log. */
+  --bar-off: #48484e; /* Bars that are not lit in PriorityBars. Decorative. */
+  --avatar-1: #7fc7a1; /* Initials avatar. */
+  --avatar-2: #c3a6f0; /* Initials avatar. */
+  --avatar-3: #f0b48a; /* Initials avatar. */
+  --avatar-4: #8fc3e8; /* Initials avatar. */
+  --focus: #5b8def; /* Keyboard focus ring, 2 px wide, 1 px away. */
+  --scrim: #000000a6; /* Behind an open dialog. */
+
+  /* spacing */
+  --space-1: 4px; /* Icon or number to the text right under it. */
+  --space-1-5: 6px; /* Between buttons and tabs in a row. */
+  --space-2: 8px; /* Between cards in a column, mark to its word, edge around the panel. */
+  --space-2-5: 10px; /* Inside a sidebar item and the search field. */
+  --space-3: 12px; /* Card padding, between board columns, table cell sides. */
+  --space-4: 16px; /* Project card padding, between form fields. */
+  --space-5: 20px; /* Side padding of a page, dialog padding. */
+  --space-6: 24px; /* Between groups in the sidebar. */
+  --space-8: 32px; /* Login box padding. */
+  --space-10: 40px; /* Top of the dashboard and of an issue, empty states. */
+  --space-11: 44px; /* Between sections of the dashboard. */
+
+  /* size */
+  --sidebar-width: 216px; /* The sidebar, and where the notifications menu starts. */
+
+  /* radius */
+  --radius-sm: 6px; /* The logo tile, a text input without a frame. */
+  --radius-md: 8px; /* Buttons, sidebar items, fields. */
+  --radius-lg: 10px; /* Issue cards, comments, details. */
+  --radius-xl: 12px; /* The main panel, project cards, menus, dialogs. */
+  --radius-pill: 999px; /* Filter tabs, unread badge, progress bars. */
+
+  /* shadow */
+  --shadow-popover: 0 12px 32px 0 #00000080, 0 2px 6px 0 #00000066; /* Notifications menu and dialogs. */
+  --shadow-drag: 0 8px 20px 0 #00000073; /* An issue card while it is being dragged. */
+}

@@ -1,38 +1,29 @@
-import PageResponse from "../issueService";
-
-
-export enum AuditAction {
-    PROJECT_CREATED = 'PROJECT_CREATED',
-    PROJECT_UPDATED = 'PROJECT_UPDATED',
-    PROJECT_DELETED = 'PROJECT_DELETED',
-    ISSUE_CREATED = 'ISSUE_CREATED',
-    ISSUE_UPDATED = 'ISSUE_UPDATED',
-    ISSUE_DELETED = 'ISSUE_DELETED',
-    ISSUE_ASSIGNED = `ISSUE_ASSIGNED`,
-    COMMENT_CREATED = 'COMMENT_CREATED',
-    COMMENT_DELETED = 'COMMENT_DELETED',
-    ROLE_CHANGED = 'ROLE_CHANGED',
-    
-
-}
-
+import { api } from "./api";
+import type { PageResponse } from "./IssueService";
 
 export interface AuditLog {
-    id: number;
-    username: string;
-    action: AuditAction;
-    occurredAt: Date;
-    entityType: string;
-    entityId: number;
-    entityName: string;
+  id: number;
+  username: string;
+  /** Such as ISSUE_CREATED. The backend can add new ones. */
+  action: string;
+  occurredAt: string;
+  entityType: string;
+  entityId: number;
+  entityName: string;
 }
 
-export const getAuditLogs = async (): Promise<AuditLog[]> => {
-    const response = await fetch(`${import.meta.env.VITE_API_URL}/api/audit-logs`, {
-        headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-    });
-    return response.json();
+export type AuditType = "PROJECT" | "ISSUE" | "COMMENT" | "ROLE";
+
+export interface AuditFilters {
+  type?: AuditType;
+  /** Looks in the user, the item, its ID and the action. */
+  search?: string;
 }
-    
+
+/** One page of the log, newest first. */
+export const getAuditLogs = (page = 0, size = 20, { type, search }: AuditFilters = {}) => {
+  const query = new URLSearchParams({ page: String(page), size: String(size) });
+  if (type) query.set("type", type);
+  if (search) query.set("search", search);
+  return api<PageResponse<AuditLog>>(`/api/audit-logs?${query}`);
+};

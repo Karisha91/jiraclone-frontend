@@ -1,142 +1,162 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import Navbar from "../components/Navbar";
+import toast from "react-hot-toast";
 import {
-  getIssueById,
-  updateIssue,
-  Issue,
-  Status,
-  Priority,
-} from "../services/IssueService";
-import "./IssuePage.css";
-import { useNavigate } from "react-router-dom";
+  AssigneeSelect, Avatar, Button, DetailsPanel, EmptyState, Field, LoadingRows, PageHeader, PRIORITIES, PRIORITY_LABEL,
+  PriorityBars, Select, StatusMark, STATUS_LABEL, STATUSES,
+} from "../design-system/components";
+import { useFrame } from "../components/frame";
+import { useLoad } from "../hooks/useLoad";
+import { ApiError, errorMessage } from "../services/api";
+import { assignDeveloperToIssue, getIssueById, updateIssue, type Issue, type Priority, type Status } from "../services/IssueService";
+import { saveWorkspaceId } from "../utils/session";
 import CommentSection from "./CommentSection";
-import toast from 'react-hot-toast';
+
+type Draft = Pick<Issue, "title" | "description">;
 
 function IssuePage() {
-  const [issue, setIssue] = useState<Issue | null>(null);
-  const [isEditing, setIsEditing] = useState(false);
-  const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
-  
+  const id = Number(useParams<{ id: string }>().id);
+  const { people, showProject } = useFrame();
+  const { data: issue, error, retry, setData } = useLoad(useCallback(() => getIssueById(id), [id]));
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [busy, setBusy] = useState(false);
+  const lastSave = useRef<Promise<unknown>>(Promise.resolve());
 
+  const workspaceId = issue?.workspaceId;
+  const projectId = issue?.projectId;
   useEffect(() => {
-    getIssueById(Number(id)).then((data) => setIssue(data));
-  }, []);
+    if (!workspaceId || !projectId) return;
+    saveWorkspaceId(workspaceId);
+    showProject({ path: `/issues/${id}`, projectId });
+  }, [id, workspaceId, projectId, showProject]);
 
-  
+  if (!issue) {
+    const missing = error instanceof ApiError && error.status === 404;
+    return (
+      <>
+        <PageHeader title={`#${id}`} />
+        {missing ? (
+          <EmptyState text="This issue does not exist, or you cannot open it" />
+        ) : error ? (
+          <EmptyState text="Could not load the issue" action={<Button onClick={retry}>Try again</Button>} />
+        ) : (
+          <div className="jc-issue"><LoadingRows /></div>
+        )}
+      </>
+    );
+  }
 
-  
-  const update = async () => {
-    if (!issue) return;
-    try {
-      const response = await updateIssue(
-        issue.title,
-        issue.description,
-        issue.status,
-        issue.priority,
-        issue.id,
-      );
-      if (!response.ok) {
-        if (response.status === 403) {
-          toast.error("You are not authorized to update this issue");
-        } else {
-          toast.error("Something went wrong, please try again");
-        }
-        return;
+  /**
+   * Shows the change at once, and takes it back if the server refuses. The API wants all four values together,
+   * so one save waits for the one before it. Otherwise the older one could win.
+   */
+  const save = (change: Partial<Draft & Pick<Issue, "status" | "priority">>): Promise<boolean> => {
+    const next = { ...issue, ...change };
+    setData((current) => ({ ...current, ...change }));
+    const result = lastSave.current.then(async () => {
+      try {
+        const { title, description, status, priority } = await updateIssue(next.title, next.description ?? "", next.status, next.priority, id);
+        setData((current) => ({ ...current, title, description, status, priority }));
+        return true;
+      } catch (error: unknown) {
+        const before = Object.fromEntries(Object.keys(change).map((key) => [key, issue[key as keyof Issue]]));
+        setData((current) => ({ ...current, ...before }));
+        toast.error(errorMessage(error));
+        return false;
       }
-      toast.success("Update successful");
-      setIsEditing(false);
+    });
+    lastSave.current = result;
+    return result;
+  };
+
+  const assign = async (personId: number) => {
+    const before = { assigneeUsername: issue.assigneeUsername, assigneeAvatarUrl: issue.assigneeAvatarUrl };
+    const person = people.find((p) => p.id === personId);
+    setData((current) => ({ ...current, assigneeUsername: person?.username ?? null, assigneeAvatarUrl: person?.avatarUrl }));
+    try {
+      await assignDeveloperToIssue(id, personId);
     } catch (error: unknown) {
-      toast.error(`Error updating issue: ${error}`);
+      setData((current) => ({ ...current, ...before }));
+      toast.error(errorMessage(error));
     }
   };
 
- 
+  const saveDraft = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!draft?.title.trim()) return;
+    setBusy(true);
+    const saved = await save({ title: draft.title.trim(), description: draft.description.trim() });
+    setBusy(false);
+    if (!saved) return; // what was typed stays in the fields
+    setDraft(null);
+    toast.success("Issue saved");
+  };
 
   return (
-    <div>
-      <Navbar />
-      <div className="issue-container">
-        <div className="issue-header">
-          <h1>Issue Details</h1>
-          {issue && (
-            <button
-              className="back-btn"
-              onClick={() => navigate(`/projects/${issue.projectId}/issues`)}
-            >
-               Back to Issues
-            </button>
+    <>
+      <PageHeader
+        title={`#${issue.id}`}
+        parent={{ label: issue.projectName, href: `/workspace/${issue.workspaceId}/projects/${issue.projectId}/issues` }}
+        actions={!draft && <Button onClick={() => setDraft({ title: issue.title, description: issue.description ?? "" })}>Edit issue</Button>}
+      />
+      <div className="jc-issue">
+        <div className="jc-issue__main">
+          {draft ? (
+            <form className="jc-issue__edit" onSubmit={saveDraft} onKeyDown={(e) => e.key === "Escape" && setDraft(null)}>
+              <Field label="Title" required autoFocus maxLength={255} value={draft.title} onChange={(title) => setDraft({ ...draft, title })} />
+              <Field label="Description" rows={6} maxLength={2000} value={draft.description} onChange={(description) => setDraft({ ...draft, description })} />
+              <div className="jc-issue__actions">
+                <Button variant="quiet" onClick={() => setDraft(null)}>Cancel</Button>
+                <Button type="submit" variant="primary" disabled={busy || !draft.title.trim()}>Save changes</Button>
+              </div>
+            </form>
+          ) : (
+            <header>
+              <h2>{issue.title}</h2>
+              {issue.description && <p>{issue.description}</p>}
+            </header>
           )}
+          <CommentSection key={id} issueId={id} />
         </div>
-
-        
-
-        {issue && !isEditing && (
-          <div className="issue-details-card">
-            <h2>{issue.title}</h2>
-            <p className="issue-description">{issue.description}</p>
-            <div className="issue-badges">
-              <span className="issue-badge issue-badge-status">
-                {issue.status}
-              </span>
-              <span className="issue-badge issue-badge-priority">
-                {issue.priority}
-              </span>
-            </div>
-            <div className="issue-actions">
-              <button className="edit-btn" onClick={() => setIsEditing(true)}>
-                Edit Issue
-              </button>
-            </div>
-          </div>
-        )}
-
-        {isEditing && (
-          <div className="edit-form-card">
-            <h3>Edit Issue</h3>
-            <input
-              type="text"
-              value={issue?.title}
-              onChange={(e) => setIssue({ ...issue!, title: e.target.value })}
-            />
-            <textarea
-              value={issue?.description}
-              onChange={(e) =>
-                setIssue({ ...issue!, description: e.target.value })
-              }
-            />
-            <select
-              value={issue?.status}
-              onChange={(e) =>
-                setIssue({ ...issue!, status: e.target.value as Status })
-              }
-            >
-              <option value="TO_DO">To Do</option>
-              <option value="IN_PROGRESS">In Progress</option>
-              <option value="IN_REVIEW">In Review</option>
-              <option value="DONE">Done</option>
-            </select>
-            <select
-              value={issue?.priority}
-              onChange={(e) =>
-                setIssue({ ...issue!, priority: e.target.value as Priority })
-              }
-            >
-              <option value="LOW">Low</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="HIGH">High</option>
-              <option value="CRITICAL">Critical</option>
-            </select>
-            <button className="save-btn" onClick={update}>
-              Save Changes
-            </button>
-          </div>
-        )}
-
-        <CommentSection issueId={Number(id)} />
+        <DetailsPanel
+          rows={[
+            {
+              label: "Status",
+              value: (
+                <Select
+                  label="Status"
+                  value={issue.status}
+                  mark={<StatusMark status={issue.status} />}
+                  onChange={(value) => save({ status: value as Status })}
+                  options={STATUSES.map((value) => ({ value, label: STATUS_LABEL[value] }))}
+                />
+              ),
+            },
+            {
+              label: "Priority",
+              value: (
+                <Select
+                  label="Priority"
+                  value={issue.priority}
+                  mark={<PriorityBars priority={issue.priority} />}
+                  onChange={(value) => save({ priority: value as Priority })}
+                  options={PRIORITIES.map((value) => ({ value, label: PRIORITY_LABEL[value] }))}
+                />
+              ),
+            },
+            { label: "Assignee", value: <AssigneeSelect label="Assignee" issue={issue} people={people} avatarSize={18} onAssign={assign} /> },
+            {
+              label: "Reporter",
+              value: issue.reporterUsername ? (
+                <span className="jc-person"><Avatar name={issue.reporterUsername} src={issue.reporterAvatarUrl} size={18} />{issue.reporterUsername}</span>
+              ) : (
+                <span className="jc-person">Deleted user</span>
+              ),
+            },
+          ]}
+        />
       </div>
-    </div>
+    </>
   );
 }
 

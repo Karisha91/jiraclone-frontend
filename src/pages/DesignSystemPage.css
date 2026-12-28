@@ -1,0 +1,8 @@
+/* Only the layout of the scratch page. The components bring their own styles. */
+.ds { padding: var(--space-5); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-8); }
+.ds__item { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); justify-items: start; }
+.ds__item > h2 { color: var(--muted); font-size: 13px; font-weight: 600; }
+.ds__item > * { max-width: 100%; }
+.ds__item > .ds__wide { width: 100%; }
+.ds__flow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.ds__card { width: 300px; max-width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }

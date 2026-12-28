@@ -1,182 +1,85 @@
-export enum Status {
-  TO_DO = "TO_DO",
-  IN_PROGRESS = "IN_PROGRESS",
-  IN_REVIEW = "IN_REVIEW",
-  DONE = "DONE"
+import type { Priority, Status } from "../design-system/components/types";
+import { api } from "./api";
+
+// The same types as the components, so an issue from the API can be passed to them as it is
+export type { Priority, Status };
+
+export interface Issue {
+  id: number;
+  title: string;
+  description: string;
+  status: Status;
+  priority: Priority;
+  projectName: string;
+  reporterUsername: string | null;
+  assigneeUsername: string | null;
+  projectId: number;
+  assigneeAvatarUrl?: string | null;
+  reporterAvatarUrl?: string | null;
+  workspaceId: number;
+  position: number;
 }
 
-export enum Priority {
-  LOW = "LOW",
-  MEDIUM = "MEDIUM",
-  HIGH = "HIGH",
-  CRITICAL = "CRITICAL"
-}
-export interface Issue {
-    id: number;
-    title: string;
-    description: string;
-    status: Status;
-    priority: Priority;
-    projectName: string;
-    reporterUsername: string;
-    assigneeUsername: string;
-    projectId: number;
-    assigneeAvatarUrl?: string;
-    reporterAvatarUrl?: string;
-    workspaceId: number;
-    position: number;
-}
 export interface Comment {
-    id: number;
-    content: string;
-    createdAt: string;
-    author: string;
-    authorAvatarUrl?: string;
+  id: number;
+  content: string;
+  createdAt: string;
+  author: string | null;
+  authorAvatarUrl?: string | null;
 }
 
 export interface PageResponse<T> {
-    content: T[];
-    totalPages: number;
-    totalElements: number;
-    pageNumber: number;
-    last: boolean;
-    first: boolean;
+  content: T[];
+  totalPages: number;
+  totalElements: number;
+  last: boolean;
+  first: boolean;
 }
 
-export interface User {
-  id: number;
-  username: string;
-  avatarUrl: string;
+export interface IssueFilters {
+  status?: Status;
+  priority?: Priority;
+  mine?: boolean;
 }
 
+export const getIssuesByProjectIdForBoard = (projectId: number) => api<Issue[]>(`/api/issues/${projectId}/board`);
 
-export const getIssuesByProjectIdForBoard = async (projectId: number): Promise<Issue[]> => {
-    const response = await fetch(`${import.meta.env.VITE_API_URL}/api/issues/${projectId}/board`, {
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem("token")}`,
-      },
-    });
-    return response.json();
-
-      }
-
-
-export const getIssuesByProjectId = async (id: number,  page: number = 0, size: number = 10): Promise<PageResponse<Issue>> => {
-    const response = await fetch(`${import.meta.env.VITE_API_URL}/api/issues/project/${id}?page=${page}&size=${size}`, {
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem("token")}`,
-      },
-    });
-    return response.json();
+export const getIssuesByProjectId = (projectId: number, page = 0, size = 10, filters: IssueFilters = {}) => {
+  const query = new URLSearchParams({ page: String(page), size: String(size) });
+  if (filters.status) query.set("status", filters.status);
+  if (filters.priority) query.set("priority", filters.priority);
+  if (filters.mine) query.set("mine", "true");
+  return api<PageResponse<Issue>>(`/api/issues/project/${projectId}?${query}`);
 };
 
+export const getAllIssuesByWorkspaceId = (workspaceId: number) =>
+  api<Issue[]>(`/api/workspace/${workspaceId}/issues`);
 
-export const deleteIssue = async (issueId: number): Promise<Response> => {
-    return fetch(`${import.meta.env.VITE_API_URL}/api/issues/${issueId}`, {
-      method: "DELETE",
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem("token")}`,
-      },
-    });
-};
+export const getIssueById = (id: number) => api<Issue>(`/api/issues/${id}`);
 
-export const createIssue = async (title: string, description: string, status: Status, priority: Priority, id: number, reporterId: number): Promise<Response> => {
-  
-    return fetch(`${import.meta.env.VITE_API_URL}/api/issues`, {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            title,
-            description,
-            status,
-            priority,
-            projectId: id,
-            reporterId: reporterId
-          }),
-        });
-};
+export const createIssue = (
+  title: string,
+  description: string,
+  status: Status,
+  priority: Priority,
+  projectId: number,
+) => api<Issue>("/api/issues", { method: "POST", body: { title, description, status, priority, projectId } });
 
+export const updateIssue = (title: string, description: string, status: Status, priority: Priority, id: number) =>
+  api<Issue>(`/api/issues/${id}`, { method: "PUT", body: { title, description, status, priority } });
 
-export const updateIssue =  async (title: string, description: string, status: Status, priority: Priority, id: number): Promise<Response> => {
-    return fetch(`${import.meta.env.VITE_API_URL}/api/issues/${id}`, {
-      method: "PUT",
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem("token")}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ title, description, status, priority }),
-    });
-};
+export const deleteIssue = (issueId: number) => api(`/api/issues/${issueId}`, { method: "DELETE" });
 
-export const getIssueById =  async (id: number): Promise<Issue> => {
-    const response = await fetch(`${import.meta.env.VITE_API_URL}/api/issues/${id}`, {
-        headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`
-        }
-    });
-    return response.json();
-};
+export const assignDeveloperToIssue = (issueId: number, assigneeId: number) =>
+  api<Issue>(`/api/issues/${issueId}/assign`, { method: "PUT", body: { assigneeId } });
 
-export const getCommentsByIssueId = async (id: number, page: number = 0, size: number = 5): Promise<PageResponse<Comment>> => {
-    const response = await fetch(`${import.meta.env.VITE_API_URL}/api/comments/${id}?page=${page}&size=${size}`, {
-        headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`
-        }
-    });
-    return response.json();
-};
+export const moveIssueToStatus = (issueId: number, status: Status, position: number) =>
+  api<Issue>(`/api/issues/${issueId}/move`, { method: "PATCH", body: { status, position } });
 
-  export const deleteComment = async (commentId: number): Promise<Response> => {
-    return fetch(`${import.meta.env.VITE_API_URL}/api/comments/${commentId}`, {
-      method: "DELETE",
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem("token")}`,
-      },
-    });
-}
+export const getCommentsByIssueId = (issueId: number, page = 0, size = 5) =>
+  api<PageResponse<Comment>>(`/api/comments/${issueId}?page=${page}&size=${size}`);
 
-export const getAllIssuesByWorkspaceId = async (workspaceId: number): Promise<Issue[]> => {
-    const response = await fetch(`${import.meta.env.VITE_API_URL}/api/workspace/${workspaceId}/issues`, {
-        headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`
-        }
-    });
-    return response.json();
-}
+export const addComment = (issueId: number, content: string) =>
+  api<Comment>("/api/comments", { method: "POST", body: { content, issueId } });
 
-export const getAllDevelopers = async (): Promise<User[]> => {
-  const response = await fetch(`${import.meta.env.VITE_API_URL}/api/users/developers`, {
-    headers: {
-      Authorization: `Bearer ${localStorage.getItem("token")}`
-    }
-  });
-  return response.json();
-}
-
-export const assignDeveloperToIssue = async (issueId: number, developerId: number): Promise<Response> => {
-  return fetch(`${import.meta.env.VITE_API_URL}/api/issues/${issueId}/assign`, {
-    method: "PUT",
-    headers: {
-      Authorization: `Bearer ${localStorage.getItem("token")}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ assigneeId: developerId }),
-  });
-}
-
-export const moveIssueToStatus = async (issueId: number, newStatus: Status, newPosition: number): Promise<Response> => {
-  return fetch(`${import.meta.env.VITE_API_URL}/api/issues/${issueId}/move`, {
-    method: "PATCH",
-    headers: {
-      Authorization: `Bearer ${localStorage.getItem("token")}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ status: newStatus, position: newPosition }), 
-  });
-} 
- 
-
-
+export const deleteComment = (commentId: number) => api(`/api/comments/${commentId}`, { method: "DELETE" });

@@ -1,54 +1,73 @@
 import { useState } from "react";
-import { useSearchParams, useNavigate } from "react-router-dom";
-import "./ResetPassword.css";
+import { Link, useSearchParams } from "react-router-dom";
+import toast from "react-hot-toast";
+import AuthBox from "../components/AuthBox";
+import { Field } from "../design-system/components";
+import { ApiError, errorMessage } from "../services/api";
+import { resetPassword } from "../services/AuthService";
 
 function ResetPassword() {
+  const token = useSearchParams()[0].get("token");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
-  const [searchParams] = useSearchParams();
-  const token = searchParams.get("token");
-  const navigate = useNavigate();
+  const [repeated, setRepeated] = useState("");
+  const [tried, setTried] = useState(false);
+  const [state, setState] = useState<"open" | "done" | "expired">(token ? "open" : "expired");
+  const [busy, setBusy] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const response = await fetch(
-      `${import.meta.env.VITE_API_URL}/api/auth/reset-password`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ newPassword: password, token }),
-      },
-    );
-    if (response.ok) {
-      const text = await response.text();
-      setMessage(text);
-      setPassword("");
-      setTimeout(() => navigate("/login"), 2500);
-    } else {
-      const text = await response.text();
-      setError(text);
+  const submit = async () => {
+    setTried(true);
+    if (!password || password !== repeated) return;
+    setBusy(true);
+    try {
+      await resetPassword(token, password);
+      setState("done");
+    } catch (error: unknown) {
+      // The link was used, is too old, or was never right
+      if (error instanceof ApiError && (error.status === 400 || error.status === 404)) setState("expired");
+      else toast.error(errorMessage(error));
+    } finally {
+      setBusy(false);
     }
   };
 
+  if (state === "done") {
+    return (
+      <AuthBox title="Your password is changed" links={<Link to="/login">Go to login</Link>}>
+        <p role="status">Log in with your new password.</p>
+      </AuthBox>
+    );
+  }
+  if (state === "expired") {
+    return (
+      <AuthBox
+        title="This link does not work"
+        links={<><Link to="/forgot-password">Ask for a new link</Link><Link to="/login">Back to login</Link></>}
+      >
+        <p role="status">A link works once, and only for an hour.</p>
+      </AuthBox>
+    );
+  }
   return (
-    <div className="reset-password-container">
-      <div className="reset-password-card">
-        <h1>Reset Password</h1>
-        <p className="reset-password-subtitle">Enter your new password below</p>
-        {error && <p className="reset-password-error">{error}</p>}
-        {message && <p className="reset-password-success">{message}</p>}
-        <form className="reset-password-form" onSubmit={handleSubmit}>
-          <input
-            type="password"
-            placeholder="New password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <button type="submit">Reset Password</button>
-        </form>
-      </div>
-    </div>
+    <AuthBox title="Choose a new password" form={{ submitLabel: "Change password", onSubmit: submit, busy }} links={<Link to="/login">Back to login</Link>}>
+      <Field
+        label="New password"
+        type="password"
+        autoComplete="new-password"
+        required
+        value={password}
+        onChange={setPassword}
+        error={tried && !password ? "Enter a new password" : undefined}
+      />
+      <Field
+        label="Repeat new password"
+        type="password"
+        autoComplete="new-password"
+        required
+        value={repeated}
+        onChange={setRepeated}
+        error={tried && password !== repeated ? "The passwords are not the same" : undefined}
+      />
+    </AuthBox>
   );
 }
 
