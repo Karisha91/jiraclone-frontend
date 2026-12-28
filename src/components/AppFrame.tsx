@@ -1,24 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { Outlet, useLocation, useMatch, useNavigate, useOutletContext } from "react-router-dom";
+import { Outlet, useLocation, useMatch, useNavigate } from "react-router-dom";
 import { AppShell, NotificationsMenu, Sidebar, type NavItem } from "../design-system/components";
 import { useNotificationContext } from "../context/NotificationContext";
 import { ApiError } from "../services/api";
 import { getWorkspace, type Workspace } from "../services/WorkspaceService";
 import { getUserIdFromToken, getUserRoleFromToken } from "../utils/auth";
 import { clearSession, forgetWorkspace, saveWorkspaceId, useWorkspaceId } from "../utils/session";
+import { timeAgo } from "../utils/time";
+import type { Frame, PagePlace } from "./frame";
 import "./AppFrame.css";
 
 const MENU_ID = "notifications-menu";
-
-/** The project that a page belongs to, when its address does not say it. */
-interface PagePlace {
-  path: string;
-  projectId: number;
-}
-
-/** For the issue page: tells the sidebar which project is open. Does nothing in a test without the frame. */
-// eslint-disable-next-line react-refresh/only-export-components
-export const useShowProject = () => useOutletContext<((place: PagePlace) => void) | undefined>();
 
 /** The sidebar, the notifications and the panel around every page that needs a login. */
 function AppFrame() {
@@ -150,7 +142,12 @@ function AppFrame() {
           {menuOpen && (
             <div id={MENU_ID} ref={menu} tabIndex={-1} className="frame__menu">
               <NotificationsMenu
-                items={[...notifications].sort((a, b) => b.id - a.id).map(({ id, message, isRead }) => ({ id, message, read: isRead }))}
+                items={[...notifications].sort((a, b) => b.id - a.id).map(({ id, message, isRead, createdAt }) => ({
+                  id,
+                  message,
+                  read: isRead,
+                  time: createdAt ? timeAgo(createdAt) : undefined,
+                }))}
                 onOpen={({ id }) => openNotification(id)}
                 onReadAll={() => unread.forEach(({ id }) => markAsRead(id))}
                 onClose={closeMenu}
@@ -160,7 +157,7 @@ function AppFrame() {
         </>
       }
     >
-      <Outlet context={setPlace} />
+      <Outlet context={{ workspace: current?.workspace ?? null, showProject: setPlace } satisfies Frame} />
     </AppShell>
   );
 }

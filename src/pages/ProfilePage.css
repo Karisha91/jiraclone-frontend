@@ -30,16 +30,6 @@
     box-sizing: border-box;
 }
 
-.profile-avatar {
-    width: 140px;
-    height: 140px;
-    border-radius: 50%;
-    object-fit: cover;
-    background-color: #0f172a;
-    border: 2px solid #2e3d4f;
-    margin-bottom: 16px;
-}
-
 .profile-username {
     color: #f1f5f9;
     font-size: 1.5rem;

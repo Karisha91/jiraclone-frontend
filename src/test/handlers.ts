@@ -23,7 +23,7 @@ const fakeDevelopers = [
     { id: 3, username: "Petar" }
 ]
 const fakeWorkspaces = [
-    { id: 1, name: "FakeWorkspace1", description: "FakeDesc", createdAt: "2026-05-03T10:00:00", owner: { id: 1, username: "Ivan" }, members: [], projects: [] }
+    { id: 1, name: "FakeWorkspace1", description: "FakeDesc", createdAt: "2026-05-03T10:00:00", owner: { id: 1, username: "Ivan" }, members: [], projects: [{ id: 1, name: "FakeProject" }] }
 ]
 
 
@@ -93,6 +93,7 @@ http.put(`*/api/issues/:id/assign`, async ({ params, request }) => {
     const body = await request.json() as {projectName: string, description: string}
     return HttpResponse.json({ id: 3, projectName: body.projectName, description: body.description, workspaceId: 1, issues: [] })
 }),
+    http.get(`*/api/issues/:projectId/board`, () => HttpResponse.json([])),
     http.get(`*/api/issues/:id`, () => {
         return HttpResponse.json({id: 5, 
             title:"TestIssue", 

@@ -6,6 +6,8 @@ export interface Notification {
   issueId: number | null;
   workspaceId: number | null;
   isRead: boolean;
+  /** Null for old ones. */
+  createdAt?: string | null;
 }
 
 export const getMyNotifications = () => api<Notification[]>("/api/notifications");

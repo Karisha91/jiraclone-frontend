@@ -1,5 +1,6 @@
 export * from './types';
 export * from './AppShell';
+export * from './AssigneeSelect';
 export * from './AuditLogTable';
 export * from './Avatar';
 export * from './BoardColumn';

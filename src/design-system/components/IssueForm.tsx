@@ -30,8 +30,8 @@ export function IssueForm({ status, onCreate, onCancel, busy }: IssueFormProps) 
   };
   return (
     <form className="jc-box jc-issueform" onSubmit={submit} onKeyDown={(e) => e.key === 'Escape' && onCancel()}>
-      <input className="jc-bare" aria-label="Issue title" placeholder="Issue title" required value={draft.title} onChange={(e) => set({ title: e.target.value })} />
-      <input className="jc-bare" aria-label="Issue description" placeholder="Issue description" value={draft.description} onChange={(e) => set({ description: e.target.value })} />
+      <input className="jc-bare" aria-label="Issue title" placeholder="Issue title" required autoFocus maxLength={255} value={draft.title} onChange={(e) => set({ title: e.target.value })} />
+      <input className="jc-bare" aria-label="Issue description" placeholder="Issue description" maxLength={2000} value={draft.description} onChange={(e) => set({ description: e.target.value })} />
       <div className="jc-issueform__foot">
         {!status && (
           <Select label="Status" value={draft.status} mark={<StatusMark status={draft.status} />} onChange={(v) => set({ status: v as Status })} options={STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s] }))} />

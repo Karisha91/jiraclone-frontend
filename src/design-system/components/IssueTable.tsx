@@ -1,9 +1,8 @@
 import { Link } from 'react-router-dom';
-import { Avatar } from './Avatar';
+import { AssigneeSelect } from './AssigneeSelect';
 import { EmptyState } from './EmptyState';
 import { IconButton } from './IconButton';
 import { PriorityBars } from './PriorityBars';
-import { Select } from './Select';
 import { StatusMark } from './StatusMark';
 import type { Issue } from './types';
 
@@ -30,7 +29,6 @@ export function IssueTable({ issues, hrefFor, people, onAssign, onDelete }: Issu
         </thead>
         <tbody>
           {issues.map((issue) => {
-            const person = people.find((p) => p.username === issue.assigneeUsername);
             return (
               <tr key={issue.id}>
                 <td className="jc-key">#{issue.id}</td>
@@ -38,8 +36,7 @@ export function IssueTable({ issues, hrefFor, people, onAssign, onDelete }: Issu
                 <td><StatusMark status={issue.status} withLabel /></td>
                 <td><PriorityBars priority={issue.priority} withLabel /></td>
                 <td>
-                  <Select label={`Assignee of issue ${issue.id}`} value={person ? String(person.id) : ''} mark={<Avatar name={issue.assigneeUsername} src={issue.assigneeAvatarUrl} />} onChange={(id) => id && onAssign(issue, Number(id))}
-                    options={[...(person ? [] : [{ value: '', label: 'Unassigned' }]), ...people.map((p) => ({ value: String(p.id), label: p.username }))]} />
+                  <AssigneeSelect label={`Assignee of issue ${issue.id}`} issue={issue} people={people} onAssign={(id) => onAssign(issue, id)} />
                 </td>
                 {onDelete && <td><IconButton icon="trash" label={`Delete issue ${issue.id}`} onClick={() => onDelete(issue)} /></td>}
               </tr>

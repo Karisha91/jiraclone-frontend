@@ -8,12 +8,11 @@ import {
   uploadAvatar,
 } from "../services/AccountService";
 import { useState, useEffect } from "react";
+import { Avatar } from "../design-system/components";
 import toast from "react-hot-toast";
 import "./ProfilePage.css";
 
 function ProfilePage() {
-  const defaultAvatar =
-    "https://wp.cskejsaren.se/wp-content/uploads/2026/05/CS2-Default-Knife.webp";
   const [currentUsername, setCurrentUsername] = useState(
     getUsernameFromToken(),
   );
@@ -79,11 +78,7 @@ function ProfilePage() {
       <div className="profile-content">
         <div className="profile-card">
           <div className="profile-card-body">
-            <img
-              src={avatarUrl || defaultAvatar}
-              alt="Profile avatar"
-              className="profile-avatar"
-            />
+            <Avatar name={currentUsername} src={avatarUrl} size={64} />
             {!isEditing && !isChangingPassword && (
               <h2 className="profile-username">{currentUsername}</h2>
             )}

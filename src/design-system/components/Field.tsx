@@ -12,13 +12,15 @@ export interface FieldProps {
   hint?: string;
   required?: boolean;
   autoComplete?: string;
+  autoFocus?: boolean;
+  maxLength?: number;
 }
 
-export function Field({ label, value, onChange, type = 'text', rows, error, hint, required, autoComplete }: FieldProps) {
+export function Field({ label, value, onChange, type = 'text', rows, error, hint, required, autoComplete, autoFocus, maxLength }: FieldProps) {
   const id = React.useId();
   const note = error || hint;
   const shared = {
-    id, value, required, autoComplete, className: 'jc-field__input',
+    id, value, required, autoComplete, autoFocus, maxLength, className: 'jc-field__input',
     'aria-invalid': !!error,
     'aria-describedby': note ? `${id}-note` : undefined,
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange(e.target.value),

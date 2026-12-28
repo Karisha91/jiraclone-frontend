@@ -1,5 +1,6 @@
 import "./MembersTable.css";
-import { MemberSummary } from "../services/WorkspaceService";
+import { Avatar } from "../design-system/components";
+import type { MemberSummary } from "../services/WorkspaceService";
 
 
 function MembersTable({ members, onRemove }: { members: MemberSummary[], onRemove: (username: string ) => void }) {
@@ -16,17 +17,7 @@ function MembersTable({ members, onRemove }: { members: MemberSummary[], onRemov
         {members.map((member: MemberSummary) => (
           <tr key={member.id}>
             <td>
-              {member.avatarUrl ? (
-                <img
-                  src={member.avatarUrl}
-                  alt={member.username}
-                  className="member-avatar"
-                />
-              ) : (
-                <div className="member-avatar-placeholder">
-                  {member.username.charAt(0).toUpperCase()}
-                </div>
-              )}
+              <Avatar name={member.username} src={member.avatarUrl} size={32} />
             </td>
             <td>{member.username}</td>
             <td>

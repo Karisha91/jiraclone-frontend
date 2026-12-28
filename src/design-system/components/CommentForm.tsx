@@ -24,7 +24,7 @@ export function CommentForm({ onPost }: CommentFormProps) {
   };
   return (
     <form className="jc-box jc-commentform" onSubmit={submit}>
-      <textarea className="jc-bare" rows={2} aria-label="Comment" placeholder="Add a comment" value={text} onChange={(e) => setText(e.target.value)} />
+      <textarea className="jc-bare" rows={2} aria-label="Comment" placeholder="Add a comment" maxLength={255} value={text} onChange={(e) => setText(e.target.value)} />
       <Button type="submit" disabled={busy || !text.trim()}>Post</Button>
     </form>
   );

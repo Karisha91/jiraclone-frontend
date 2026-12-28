@@ -67,7 +67,7 @@ function DesignSystemPage() {
     </>),
     FilterTab: flow(["All", "To do", "Done"].map((name) => (
       <DS.FilterTab key={name} selected={tab === name} onSelect={() => setTab(name)}>{name}</DS.FilterTab>
-    ))),
+    )).concat(<DS.FilterTab key="link" selected={false} href={HERE}>A link</DS.FilterTab>)),
     SearchField: <DS.SearchField label="Search issues" value={text} onChange={setText} />,
     Select: (
       <DS.Select
@@ -78,6 +78,7 @@ function DesignSystemPage() {
         options={DS.STATUSES.map((value) => ({ value, label: DS.STATUS_LABEL[value] }))}
       />
     ),
+    AssigneeSelect: <DS.AssigneeSelect label="Assignee" issue={ISSUES[0]} people={PEOPLE} onAssign={nothing} />,
     Field: card(<>
       <DS.Field label="Username" value={text} onChange={setText} hint="At least 3 letters" />
       <DS.Field label="Email" type="email" value="ivan@" onChange={nothing} error="Write the whole address, such as name@example.com" />

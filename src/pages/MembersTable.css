@@ -37,28 +37,6 @@
     border-bottom: none;
 }
 
-.member-avatar {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 2px solid #2e3d4f;
-    display: block;
-}
-
-.member-avatar-placeholder {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background-color: #e94560;
-    color: white;
-    font-size: 0.85rem;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
 .remove-member-btn {
     background-color: transparent;
     color: #64748b;
